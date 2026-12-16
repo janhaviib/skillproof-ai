@@ -456,5 +456,6 @@ repositories (GitHub 409) are `skipped`, not failed.
 total AI time is unchanged; only the waiting moved off the user's screen.
 **Follow-ups (same day):** a cut-off AI answer (`max_tokens`) is no longer resent as is:
 the clients raise `LLMTruncated` at once and the analysis retries once with about half the
-code (configs first). On a re-read, a repository that already has AI evidence keeps it on
+code (configs first); Groq's "Failed to validate JSON" (strict output that broke off) gets
+the same retry. On a re-read, a repository that already has AI evidence keeps it on
 screen until the new AI pass replaces it; if that pass fails, fresh rule results are stored.

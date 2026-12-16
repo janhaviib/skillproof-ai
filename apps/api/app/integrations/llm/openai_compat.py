@@ -174,6 +174,10 @@ class OpenAICompatClient:
                     "LLM_REQUEST_TOKEN_BUDGET, start a new conversation, or for analysis lower "
                     f"ANALYSIS_MAX_TOTAL_BYTES ({message})"
                 )
+            if response.status_code == 400 and "failed to validate json" in message.lower():
+                # Groq's strict JSON mode: the answer broke off or left the schema. The same
+                # request fails the same way; the caller can send less.
+                raise LLMInvalidOutput(f"{self.provider} could not finish valid JSON: {message}")
             invalid_request = "validation error" in message.lower() or response.status_code in (
                 400,
                 404,

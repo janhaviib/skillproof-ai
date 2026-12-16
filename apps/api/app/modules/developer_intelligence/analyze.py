@@ -32,7 +32,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.integrations.github.client import GitHubClient, GitHubEmptyRepo, RepoInfo, permalink
-from app.integrations.llm.base import LLMClient, LLMError, LLMTruncated
+from app.integrations.llm.base import LLMClient, LLMError, LLMInvalidOutput
 from app.models.profile import (
     AnalysisRun,
     Candidate,
@@ -242,15 +242,16 @@ def fewer_files(files: list[SentFile]) -> list[SentFile] | None:
 def llm_claims_fitting(
     llm: LLMClient, repo: RepoInfo, files: list[SentFile], outcome: RepoOutcome
 ) -> tuple[list[Claim], str | None, tuple[int, int]]:
-    """The LLM pass; if its answer runs out of room, try once more with about half the code."""
+    """The LLM pass; if its answer breaks off or isn't valid (on a free tier, usually for lack
+    of room), try once more with about half the code."""
     try:
         return llm_claims(llm, repo, files, outcome)
-    except LLMTruncated:
+    except LLMInvalidOutput:
         smaller = fewer_files(files)
         if smaller is None:
             raise
         logger.info(
-            "answer cut off; reading fewer files",
+            "answer cut off or invalid; reading fewer files",
             extra={"repo": repo.full_name, "files": len(smaller)},
         )
         return llm_claims(llm, repo, smaller, outcome)

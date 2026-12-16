@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from app.ai.embeddings.embedder import HashingEmbedder
 from app.core.config import Settings
 from app.integrations.llm import factory
-from app.integrations.llm.base import LLMError, LLMTruncated
+from app.integrations.llm.base import LLMError, LLMInvalidOutput, LLMTruncated
 from app.integrations.llm.openai_compat import (
     OMITTED_RESULT,
     SHORTENED_NOTE,
@@ -203,6 +203,15 @@ def test_a_cut_off_answer_is_reported_at_once_not_resent() -> None:
     minute of rate limit; the caller sends fewer files instead."""
     client, requests, _ = server(completion('{"skills": ["Fast', finish="length"))
     with pytest.raises(LLMTruncated):
+        OpenAICompatLLM(client, "openai/gpt-oss-120b").extract(system="s", user="u", schema=Skills)
+    assert len(requests) == 1
+
+
+def test_groqs_failed_json_validation_counts_as_invalid_output() -> None:
+    """Groq answers 400 "Failed to validate JSON" when strict output breaks off."""
+    body = {"error": {"message": "Failed to validate JSON. Please adjust your prompt."}}
+    client, requests, _ = server(httpx.Response(400, json=body))
+    with pytest.raises(LLMInvalidOutput, match="could not finish valid JSON"):
         OpenAICompatLLM(client, "openai/gpt-oss-120b").extract(system="s", user="u", schema=Skills)
     assert len(requests) == 1
 
