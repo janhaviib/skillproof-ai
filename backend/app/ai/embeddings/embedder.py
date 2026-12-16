@@ -6,12 +6,15 @@ API fits in a small cloud instance. See docs/decisions.md (D7).
 """
 
 import hashlib
+import logging
 import math
 import re
 from functools import lru_cache
 from typing import Protocol
 
 from app.core.config import get_settings
+
+logger = logging.getLogger(__name__)
 
 
 class Embedder(Protocol):
@@ -77,6 +80,24 @@ class HashingEmbedder:
 
     def embed_query(self, text: str) -> list[float]:
         return self._embed(text)
+
+
+# Shown by /health/ready: "not loaded" | "loading" | "ready" | "failed: <reason>"
+model_state = "not loaded"
+
+
+def warm_up() -> None:
+    """Load (and on first run, download) the model at startup instead of on the first search,
+    so a failure shows up in the logs immediately rather than as a slow 500 later."""
+    global model_state
+    model_state = "loading"
+    try:
+        get_embedder().embed_query("warm up")
+        model_state = "ready"
+        logger.info("embedding model ready", extra={"model": get_settings().embedding_model})
+    except Exception as exc:  # noqa: BLE001 - reported via /health/ready and the log
+        model_state = f"failed: {type(exc).__name__}: {exc}"[:300]
+        logger.exception("embedding model failed to load")
 
 
 @lru_cache

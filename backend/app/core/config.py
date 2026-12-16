@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     embedding_query_prefix: str = "Represent this sentence for searching relevant passages: "
     embedding_batch_size: int = 64
     embedding_cache_dir: Path = Path.home() / ".cache" / "fastembed"
+    warm_embedding_model: bool = True  # load the model when the API starts
 
     # Search
     search_candidates_per_retriever: int = 50  # top-K taken from keyword and from vector search

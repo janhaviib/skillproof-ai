@@ -65,3 +65,36 @@ def test_company_filter_treats_wildcards_literally(db: Session) -> None:
     seed(db)
     assert client.get("/api/v1/jobs", params={"company": "%"}).json()["total"] == 0
     assert client.get("/api/v1/jobs", params={"company": "acm"}).json()["total"] == 3
+
+
+def test_index_points_to_docs() -> None:
+    for path in ("/", "/api/v1"):
+        resp = client.get(path)
+        assert resp.status_code == 200 and resp.json()["docs"] == "/docs"
+
+
+def test_ready_reports_migrations_data_and_fixes(db: Session) -> None:
+    body = client.get("/api/v1/health/ready").json()
+    assert body["migration"]["current"] == body["migration"]["expected"] is not None
+    assert body["active_jobs"] == 0
+    assert any("ingest_cli" in fix for fix in body["fix"])  # tells you how to load jobs
+
+
+def test_unhandled_error_explains_itself_in_development(db: Session) -> None:
+    from app.ai.embeddings.embedder import get_embedder
+
+    class Broken:
+        model_name = "broken"
+
+        def embed_query(self, text: str) -> list[float]:
+            raise RuntimeError("model file missing")
+
+    app.dependency_overrides[get_embedder] = lambda: Broken()
+    try:
+        resp = TestClient(app, raise_server_exceptions=False).post(
+            "/api/v1/jobs/search", json={"query": "python"}
+        )
+    finally:
+        app.dependency_overrides.clear()
+    assert resp.status_code == 500
+    assert resp.json()["detail"] == "RuntimeError: model file missing"

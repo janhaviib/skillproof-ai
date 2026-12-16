@@ -125,6 +125,11 @@ installed. The configurations live in `.vscode/launch.json`.
 
 | Problem | Fix |
 |---|---|
+| Something returns 500, or "nothing works" | Open <http://localhost:8000/api/v1/health/ready>. It checks the database, migrations, job and embedding counts and the model, and the `fix` list says exactly what to run. In development a 500 response also includes a `detail` field with the real error |
+| `localhost:8000/api/v1` showed `Not Found` | That address had no page before; it now shows links. The interactive docs are at <http://localhost:8000/docs> |
+| A search returns 500 with `column ... does not exist` | You pulled new code but didn't migrate: `cd backend` then `uv run alembic upgrade head` |
+| The first search takes ~30 seconds | The embedding model (~67 MB) downloads once. It now loads when the API starts; watch for `embedding model ready` in the terminal |
+| Terminal full of `GET /metrics 404` | Some other program on your laptop is polling port 8000 for metrics (often a monitoring tool or extension). Harmless; ignore it, or run the API on another port and change `@base` in `api.http` |
 | `docker compose up` fails | Is Docker Desktop running? Check for "Engine running". |
 | Port 5432 already in use | Another Postgres is installed. Stop it in Services, or change the port in `docker-compose.yml` and `.env` |
 | Tests fail with "connection refused" | `docker compose up -d` first |

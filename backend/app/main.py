@@ -1,13 +1,16 @@
 """FastAPI entry point. Run locally with: uv run uvicorn app.main:app --reload"""
 
 import logging
+import threading
 import uuid
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.ai.embeddings.embedder import warm_up
 from app.api.v1 import health, jobs, profiles
 from app.core.config import get_settings
 from app.core.logging import configure_logging
@@ -16,7 +19,16 @@ configure_logging()
 logger = logging.getLogger("app")
 settings = get_settings()
 
-app = FastAPI(title=settings.app_name, version="0.1.0", docs_url="/docs")
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    if settings.warm_embedding_model:
+        # In a thread: the API starts answering at once; the first run downloads ~67 MB.
+        threading.Thread(target=warm_up, name="embedding-warm-up", daemon=True).start()
+    yield
+
+
+app = FastAPI(title=settings.app_name, version="0.1.0", docs_url="/docs", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -43,7 +55,25 @@ async def unhandled_error(request: Request, exc: Exception) -> JSONResponse:
     """Never leak stack traces or DB errors to clients; log them with the request ID instead."""
     request_id = getattr(request.state, "request_id", None)
     logger.exception("unhandled error", extra={"request_id": request_id, "path": request.url.path})
-    return JSONResponse({"error": "internal_error", "request_id": request_id}, status_code=500)
+    body: dict[str, object] = {"error": "internal_error", "request_id": request_id}
+    if settings.app_env == "development":
+        # Locally, say what broke. In production this stays hidden (it can leak internals).
+        body["detail"] = f"{type(exc).__name__}: {exc}"[:500]
+        body["hint"] = "Open /api/v1/health/ready: it checks the database, migrations and model."
+    return JSONResponse(body, status_code=500)
+
+
+@app.get("/", include_in_schema=False)
+@app.get("/api/v1", include_in_schema=False)
+def index() -> dict[str, str]:
+    """Landing page, so opening the base URL in a browser doesn't look broken."""
+    return {
+        "name": settings.app_name,
+        "docs": "/docs",
+        "health": "/api/v1/health/ready",
+        "search": "POST /api/v1/jobs/search",
+        "profiles": "POST /api/v1/profiles/github",
+    }
 
 
 app.include_router(health.router, prefix="/api/v1")
