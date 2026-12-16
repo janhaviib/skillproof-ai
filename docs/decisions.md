@@ -313,3 +313,22 @@ session (kept in localStorage), which matches the API.
 **Details that matter:** the agent page is code-split (the markdown renderer loads on first
 visit); dark mode follows the system and is set before first paint; filters are debounced;
 reduced motion is respected; dialogs close on Esc and return focus.
+
+## D25. Free hosting: one image on Hugging Face Spaces, Postgres on Neon (Day 7)
+
+**Choice:** a root `Dockerfile` builds the web app with Node and serves it from FastAPI
+(`STATIC_DIR`), so the whole product is one container and one URL. It runs on a Hugging Face
+Docker Space; the database is Neon (Postgres 17 + pgvector); a daily GitHub Actions job
+refreshes jobs straight into Neon; another pushes the app to the Space after CI passes.
+**Why:** it has to cost nothing for a student to run. Most free app hosts give 512 MB of RAM,
+tight for the ONNX embedding model plus the API; a free Space has 16 GB and 2 vCPUs. Neon's
+free 0.5 GB fits the ~140 MB database, and it wakes in about a second. Ingestion runs in
+GitHub Actions rather than in the web container, so a slow refresh never competes with
+visitors, and the job index stays fresh even while the Space sleeps.
+**Public-facing safeguards:** one Groq key and one GitHub token are shared by every visitor,
+so the two endpoints that spend them (GitHub analysis, agent messages) are limited per IP
+with a sliding one-hour window, in memory (one instance). The client IP comes from the
+host's proxy header only when `TRUST_PROXY_HEADERS` is set. Error details stay in logs.
+Hosted database URLs (`postgres://`, `postgresql://`) are converted to the psycopg driver.
+**Trade-offs:** a free Space sleeps after 48 h without visitors (the first request wakes it,
+~1 min); in-memory limits reset on restart and would not hold across several instances.

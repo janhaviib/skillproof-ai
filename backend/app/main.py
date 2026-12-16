@@ -14,6 +14,7 @@ from app.ai.embeddings.embedder import warm_up
 from app.api.v1 import agent, health, jobs, matching, profiles
 from app.core.config import get_settings
 from app.core.logging import configure_logging
+from app.web import mount_frontend
 
 configure_logging()
 logger = logging.getLogger("app")
@@ -63,7 +64,6 @@ async def unhandled_error(request: Request, exc: Exception) -> JSONResponse:
     return JSONResponse(body, status_code=500)
 
 
-@app.get("/", include_in_schema=False)
 @app.get("/api/v1", include_in_schema=False)
 def index() -> dict[str, str]:
     """Landing page, so opening the base URL in a browser doesn't look broken."""
@@ -84,3 +84,9 @@ app.include_router(jobs.router, prefix="/api/v1")
 app.include_router(profiles.router, prefix="/api/v1")
 app.include_router(matching.router, prefix="/api/v1")
 app.include_router(agent.router, prefix="/api/v1")
+
+if settings.static_dir:
+    # Last, so API routes win: every other path gets the web app.
+    mount_frontend(app, settings.static_dir)
+else:
+    app.get("/", include_in_schema=False)(index)

@@ -10,6 +10,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.core.rate_limit import rate_limit
 from app.db.session import SessionLocal, get_db
 from app.integrations.github.client import GitHubClient
 from app.integrations.llm.base import LLMClient
@@ -52,7 +53,12 @@ def _run_out(run: AnalysisRun, login: str) -> AnalysisRunOut:
     )  # fmt: skip
 
 
-@router.post("/profiles/github", response_model=AnalysisRunOut, status_code=202)
+@router.post(
+    "/profiles/github",
+    response_model=AnalysisRunOut,
+    status_code=202,
+    dependencies=[Depends(rate_limit("analysis", "analyses_per_hour"))],
+)
 def analyse_github(
     req: AnalyseGitHubRequest,
     background: BackgroundTasks,

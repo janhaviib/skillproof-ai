@@ -13,6 +13,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.ai.embeddings.embedder import Embedder, get_embedder
+from app.core.rate_limit import rate_limit
 from app.db.session import get_db
 from app.integrations.llm.base import ChatModel, LLMError
 from app.integrations.llm.factory import get_chat_model
@@ -71,7 +72,11 @@ def create_conversation(
     )
 
 
-@router.post("/conversations/{conversation_id}/messages", response_model=AgentReply)
+@router.post(
+    "/conversations/{conversation_id}/messages",
+    response_model=AgentReply,
+    dependencies=[Depends(rate_limit("agent", "agent_messages_per_hour"))],
+)
 def send_message(
     conversation_id: uuid.UUID,
     body: AgentMessageIn,

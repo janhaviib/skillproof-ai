@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import AliasChoices, Field, model_validator
+from pydantic import AliasChoices, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -20,6 +20,17 @@ class Settings(BaseSettings):
     frontend_origin: str = "http://localhost:5173"
 
     database_url: str = "postgresql+psycopg://skillproof:skillproof@localhost:5432/skillproof"
+
+    # Deployment (Day 7). STATIC_DIR: the built web app (frontend/dist) to serve at "/", so one
+    # container serves both; unset in development, where Vite serves it.
+    static_dir: Path | None = None
+    # Per-IP limits on the endpoints that spend shared quota (GitHub API, the LLM). Off by
+    # default; the Docker image turns them on. In-memory, so per instance (we run one).
+    rate_limits: bool = False
+    analyses_per_hour: int = 6
+    agent_messages_per_hour: int = 40
+    # Behind a hosting proxy (Hugging Face, Render) the client is the first X-Forwarded-For hop.
+    trust_proxy_headers: bool = False
 
     # Job ingestion
     job_sources_file: Path = REPO_ROOT / "data" / "sources" / "companies.yaml"
@@ -72,6 +83,16 @@ class Settings(BaseSettings):
     # Model calls per user message. A safety bound on cost, far above what a normal question
     # needs (2-5); when reached, the agent is told to answer with what it already has.
     agent_max_steps: int = 10
+
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def _psycopg_driver(cls, url: object) -> object:
+        """Accept the URLs hosts hand out (postgres://, postgresql://) and use psycopg 3."""
+        if isinstance(url, str):
+            for prefix in ("postgres://", "postgresql://"):
+                if url.startswith(prefix):
+                    return "postgresql+psycopg://" + url.removeprefix(prefix)
+        return url
 
     @model_validator(mode="after")
     def _provider_defaults(self) -> "Settings":

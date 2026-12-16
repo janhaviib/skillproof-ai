@@ -4,7 +4,14 @@ An AI career agent for students and early-career developers. It reads your GitHu
 builds a skill profile where **every skill points to evidence in your code**, and matches you
 to real, current jobs with **ranking you can inspect** ("matched because…, missing…").
 
-> Status: **Day 6 of 7 complete.** Live job index, hybrid semantic search, evidence-backed skill profiles from GitHub, job matching with a score you can check, skill gaps, a career agent that cites its sources, measured quality ([evals](#evals-measured-not-assumed)), and a web app. See [the plan](docs/plan.md).
+**Live app:** *(link added after the first deploy; see [docs/deploy.md](docs/deploy.md))*
+· [Evals](#evals-measured-not-assumed) · [Design decisions](docs/decisions.md) · [Demo script](docs/demo.md)
+
+![A match opened: the score broken into skills, role fit, level and freshness, with the job's own words and a link to the code that proves each skill](docs/screenshots/match-breakdown.jpg)
+
+Built in 7 days: live job index, hybrid semantic search, evidence-backed skill profiles from
+GitHub, matching with a score you can check, skill gaps, a career agent that cites its
+sources, measured quality, a web app, and a free deployment. See [the plan](docs/plan.md).
 
 ## What works today
 
@@ -68,9 +75,12 @@ to real, current jobs with **ranking you can inspect** ("matched because…, mis
   to learn next, your evidence, job search with a switch between keyword, meaning and hybrid,
   and the career agent, whose answers read like an article with numbered, checked sources.
   Light and dark, keyboard friendly, works on a phone.
+- **Deployed for free:** one Docker image (API + web app) on Hugging Face Spaces, Postgres on
+  Neon, jobs refreshed daily by GitHub Actions, deployed on every green push to `main`.
+  Per-visitor limits protect the shared free quotas. How to: [docs/deploy.md](docs/deploy.md).
 - **Evals:** labelled search queries, labelled job postings and agent scenarios, run with one
   command; results below.
-- **Quality:** 186 backend tests (parsers tested on real API responses; ingestion, embeddings and search
+- **Quality:** 192 backend tests (parsers tested on real API responses; ingestion, embeddings and search
   tested on a real Postgres + pgvector), ruff, mypy, and CI on every push.
 - **Honest notes:** what search still gets wrong, and why, is in
   [docs/search-quality-notes.md](docs/search-quality-notes.md).
@@ -125,9 +135,20 @@ arguments (e.g. `work_mode=remote` for "remote roles"), whether it answered, cit
 the share of citations that tools never returned (should be 0). Run it with your own key;
 it cleans up the conversations it creates. CI runs the same scoring against a scripted model.
 
-## Architecture (so far)
+## Screens
+
+| Start with a username | Your overview |
+|---|---|
+| ![Landing page: "Your code is the résumé."](docs/screenshots/landing.jpg) | ![Overview: best matches, what to learn next, the career agent](docs/screenshots/overview.jpg) |
+
+## Architecture
 
 ```
+                 ┌──────── one container (Hugging Face Spaces) ────────┐
+browser ─────────▶ FastAPI: /api/v1 (API) + / (built React app)        │──▶ Neon Postgres + pgvector
+                 └─────────────────────────────────────────────────────┘        ▲
+GitHub Actions, daily: ingest ─▶ normalize ─▶ extract skills ─▶ embed ──────────┘
+
 companies.yaml ─▶ Greenhouse / Lever ─▶ normalize ─▶ upsert by content hash ─▶ jobs (+ tsvector)
                                                      (new / changed /          │ needs_embedding
                                                       unchanged / expired)     ▼
@@ -152,6 +173,7 @@ username ─▶ repos ─▶ pin commit SHA ─▶ pick files ─▶ redact secr
 | Packaging | uv (`pyproject.toml` + `uv.lock`) |
 | Web | React 19 + TypeScript, Vite, Tailwind CSS v4, TanStack Query, React Router |
 | Quality | pytest, ruff, mypy, Vitest, GitHub Actions; evals in `app/evals` |
+| Hosting (free) | Hugging Face Spaces (Docker), Neon Postgres, GitHub Actions for refresh and deploy |
 
 Why these choices: [docs/decisions.md](docs/decisions.md).
 
@@ -242,9 +264,11 @@ backend/
   tests/                       fixtures are real API responses
     evals/                     `python -m app.evals {search,extraction,agent,all}`
 frontend/                      the web app (React + TypeScript)
+Dockerfile                     the whole app in one image (deployment)
+deploy/huggingface/            the Space's metadata (deployed by .github/workflows/deploy.yml)
 data/evals/                    labelled queries, postings and agent scenarios
 data/sources/companies.yaml    which job boards to index
-docs/                          plan and design decisions
+docs/                          plan, design decisions, deploy guide, demo script
 ```
 
 ## Data sources
@@ -253,3 +277,13 @@ Jobs come only from the public, read-only job-board APIs that companies publish 
 openings can be listed: [Greenhouse Job Board API](https://developers.greenhouse.io/job-board.html)
 and [Lever Postings API](https://github.com/lever/postings-api). There is no scraping. Every job keeps a
 link to the original posting, and jobs removed from a board are marked expired.
+
+## Known limits and what's next
+
+- **No accounts.** A GitHub username is the session, so anyone can view a public profile's
+  matches or clear its agent memories. Next: GitHub OAuth, which also allows private repos.
+- **One instance.** Rate limits and background analysis live in the process. Next: a job queue
+  and limits in Postgres, then more than one instance.
+- **Evals are small.** 22 search queries and 11 labelled postings; labels by one judge. Next:
+  more queries, real users' clicks as labels, then a query-dependent fusion weight.
+- **22 company boards.** Next: more Greenhouse/Lever boards and Ashby, chosen with users.

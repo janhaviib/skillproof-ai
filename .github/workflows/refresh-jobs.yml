@@ -1,0 +1,51 @@
+name: Refresh jobs
+
+# Keeps the live job index fresh: pull every board, update changed jobs, expire removed
+# ones, embed what changed. The first manual run fills an empty database (~10 min).
+# Needs the DATABASE_URL secret: see docs/deploy.md.
+on:
+  schedule:
+    - cron: "23 1 * * *"  # daily, 01:23 UTC
+  workflow_dispatch:
+
+concurrency: refresh-jobs
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - name: Check configuration
+        id: check
+        working-directory: .
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::notice::DATABASE_URL secret is not set, so nothing was refreshed. See docs/deploy.md."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v7
+        if: steps.check.outputs.ready == 'true'
+      - uses: astral-sh/setup-uv@v7
+        if: steps.check.outputs.ready == 'true'
+        with:
+          version: "0.11.32"
+      - uses: actions/cache@v6
+        if: steps.check.outputs.ready == 'true'
+        with:
+          path: ~/.cache/fastembed
+          key: fastembed-bge-small-en-v1.5
+      - if: steps.check.outputs.ready == 'true'
+        run: uv sync --frozen --no-dev
+      - name: Migrate
+        if: steps.check.outputs.ready == 'true'
+        run: uv run --no-sync alembic upgrade head
+      - name: Ingest, extract skills, embed
+        if: steps.check.outputs.ready == 'true'
+        run: uv run --no-sync python -m app.ingest_cli --embed
