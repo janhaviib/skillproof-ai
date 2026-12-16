@@ -266,7 +266,8 @@ End-to-end tests (Playwright) build the app, migrate and seed a separate databas
 desktop and phone sizes. No LLM key is needed:
 
 ```powershell
-bunx --cwd apps/web playwright install chromium   # once
+cd apps/web
+bunx playwright install chromium   # once
 bun run e2e
 ```
 

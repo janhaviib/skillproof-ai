@@ -68,8 +68,10 @@ test("resume → matches → fit → draft → tracker", async ({ page }) => {
   // Save, then track it.
   await page.getByRole("button", { name: "Save to tracker" }).click();
   await expect(page).toHaveURL(/\/app\/outreach$/);
-  await expect(page.getByText("careers@acme.dev")).toBeVisible();
-  await page.getByRole("button", { name: "Mark sent" }).click();
+  const markSent = page.getByRole("button", { name: "Mark sent" });
+  await expect(markSent).toBeVisible();
+  await expect(page.getByText("careers@acme.dev").first()).toBeVisible();
+  await markSent.click();
   await expect(page.getByRole("button", { name: "Got a reply" })).toBeVisible();
   await expect(page.getByText("1/15")).toBeVisible();
 });
