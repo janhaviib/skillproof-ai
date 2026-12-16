@@ -1,0 +1,33 @@
+# Local development stack. Start with:  docker compose up -d
+# Postgres 18 with the pgvector extension. Image tag pinned (no floating "latest").
+services:
+  db:
+    image: pgvector/pgvector:0.8.7-pg18
+    environment:
+      POSTGRES_USER: skillproof
+      POSTGRES_PASSWORD: skillproof
+      POSTGRES_DB: skillproof
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./scripts/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U skillproof"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://skillproof:skillproof@db:5432/skillproof
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    profiles: ["full"]  # `docker compose --profile full up` to also run the API in Docker
+
+volumes:
+  pgdata:

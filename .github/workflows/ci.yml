@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      db:
+        image: pgvector/pgvector:0.8.7-pg18
+        env:
+          POSTGRES_USER: skillproof
+          POSTGRES_PASSWORD: skillproof
+          POSTGRES_DB: skillproof_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U skillproof"
+          --health-interval 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://skillproof:skillproof@localhost:5432/skillproof_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.32"
+      - run: uv sync --frozen
+      - name: Lint
+        run: uv run ruff check . && uv run ruff format --check .
+      - name: Type check
+        run: uv run mypy app
+      - name: Test
+        run: uv run pytest -q
+      - name: Docker build
+        run: docker build -t skillproof-api .

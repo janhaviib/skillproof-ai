@@ -1,0 +1,52 @@
+"""Refresh the jobs index from every board in data/sources/companies.yaml.
+
+Usage:
+    uv run python -m app.ingest_cli                 # all boards
+    uv run python -m app.ingest_cli --only stripe   # one board (by slug)
+"""
+
+import argparse
+import logging
+from dataclasses import asdict
+
+import httpx
+
+from app.core.config import get_settings
+from app.core.logging import configure_logging
+from app.db.session import SessionLocal
+from app.integrations.job_sources.base import JobSource
+from app.integrations.job_sources.greenhouse import GreenhouseSource
+from app.integrations.job_sources.lever import LeverSource
+from app.modules.job_intelligence.ingest import RefreshStats, load_board_configs, refresh_board
+
+logger = logging.getLogger("ingest")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--only", help="refresh only the board with this slug")
+    args = parser.parse_args()
+
+    configure_logging()
+    settings = get_settings()
+    boards = load_board_configs(settings.job_sources_file)
+    if args.only:
+        boards = [b for b in boards if b.slug == args.only]
+
+    totals = RefreshStats()
+    headers = {"User-Agent": "SkillProofAI-job-indexer/0.1"}
+    with httpx.Client(timeout=settings.http_timeout_seconds, headers=headers) as client:
+        sources: dict[str, JobSource] = {
+            "greenhouse": GreenhouseSource(client, settings.http_max_retries),
+            "lever": LeverSource(client, settings.http_max_retries),
+        }
+        for board in boards:
+            with SessionLocal() as db:
+                stats = refresh_board(db, sources[board.source], board)
+            for field, value in asdict(stats).items():
+                setattr(totals, field, getattr(totals, field) + value)
+    logger.info("ingestion finished", extra={"boards": len(boards), "stats": asdict(totals)})
+
+
+if __name__ == "__main__":
+    main()
