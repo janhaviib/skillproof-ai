@@ -96,3 +96,52 @@ filters. Measured: an HNSW index scan for the top 50 takes under 1 ms on 5.3k jo
 garbage. Search only compares vectors whose `model_name` matches the current model.
 Only jobs whose content hash changed are re-embedded: a daily refresh embeds a few jobs,
 not 5,000. The initial embed of 5,318 jobs took about 6 minutes on 4 CPUs.
+
+## D11. Two extractors, one rule: no evidence, no skill (Day 3)
+
+**Decision:** Skills come from (a) deterministic rules over manifests and configs and
+(b) an LLM reading a sample of source code. Both must point at a file and line range.
+**Why:** Rules are free, fast and always right about what a manifest lists, but a
+dependency only shows a technology is *used*. Code shows what someone *built*. The LLM is
+good at reading code but can invent things, so its claims are treated as untrusted until
+checked.
+**Statuses:** `detected` (manifest, config, README, or a "demonstrated" claim whose only
+surviving evidence is config) and `demonstrated` (cited source or test code). A third
+status, `validated`, is reserved for a later assessment step; the LLM can never set it.
+
+## D12. The model cites line numbers; code verifies them (Day 3)
+
+**Decision:** Files are sent with line numbers and an id. The model returns
+`(file_id, line_start, line_end, reason)` per citation through structured output (a JSON
+schema built from Pydantic models, every object closed). Code then drops any citation
+whose file wasn't sent, whose lines don't exist, whose range is over 80 lines, or whose
+lines are blank. Skills with no valid citation are removed. Drops are counted per run
+(`citations_dropped / citations_total`), which becomes a quality metric on Day 6.
+**Why:** "Valid JSON" is not "true". Checking citations against the real file is cheap
+and catches the most damaging failure: confident skills with made-up evidence.
+
+## D13. Repository content is untrusted input (Day 3)
+
+**Decision:** Never fetch `.env`, keys, certificates, vendored or generated files. Redact
+key-shaped strings before anything is stored or sent. Wrap file content in
+`<untrusted_file>` tags and tell the model it is data, not instructions. The output is a
+fixed schema with no actions, so a prompt injection in a README can at worst produce a
+wrong claim, and that claim still needs a valid citation.
+**Also:** analysis never infers who wrote the code or how good the author is. Commit
+authorship isn't checked yet, so a profile describes the *repositories*, which is stated
+in the UI copy rather than implied.
+
+## D14. Claude behind a provider-neutral interface; confidence from code (Day 3)
+
+**Decision:** `LLMClient.extract(system, user, schema) -> validated Pydantic object` is the
+only thing the app depends on. The Claude implementation uses `claude-opus-5-5` with
+`effort=low` (a focused extraction task; raise it only if evals show gains), server-side
+refusal fallbacks, a refusal check before reading content, and one retry on invalid output.
+Confidence per evidence item is a fixed table (manifest 0.40, language file 0.50, LLM
+"detected" 0.40, demonstrated in source 0.75, in a test 0.80); per skill it is the best item
+plus 0.05 per extra repository, capped at 0.95.
+**Why:** Numbers a model assigns to itself are not calibrated and change between runs. A
+table is predictable, explainable in an interview, and can be calibrated later against
+labeled data. Swapping providers means one new class, nothing else.
+**Cost control:** at most 6 repositories, 12 source files and 150 KB of text per repository;
+the token counts of every run are stored on `analysis_runs`.

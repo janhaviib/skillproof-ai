@@ -5,6 +5,7 @@ description = "SkillProof AI backend: job intelligence, hybrid search and career
 requires-python = ">=3.13"
 dependencies = [
     "alembic>=1.20.1",
+    "anthropic>=2.21.0",
     "fastapi>=0.168.1",
     "fastembed>=0.10.0",
     "httpx>=0.29.0",

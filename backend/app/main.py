@@ -8,7 +8,7 @@ from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.v1 import health, jobs
+from app.api.v1 import health, jobs, profiles
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 
@@ -48,3 +48,4 @@ async def unhandled_error(request: Request, exc: Exception) -> JSONResponse:
 
 app.include_router(health.router, prefix="/api/v1")
 app.include_router(jobs.router, prefix="/api/v1")
+app.include_router(profiles.router, prefix="/api/v1")

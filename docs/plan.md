@@ -7,7 +7,7 @@ rather than a long feature list. Each day ends with something that runs.
 |---|---|---|
 | 1 ✅ | Setup, live job index (Greenhouse + Lever), normalization, incremental refresh, jobs API, CI | ~5,300 real jobs; refresh is idempotent; 54 tests pass |
 | 2 ✅ | Embeddings (pgvector), hybrid search: Postgres full-text + vector, merged with reciprocal rank fusion; re-embed only changed jobs | `POST /jobs/search` returns relevant jobs for natural-language queries |
-| 3 | GitHub analysis of public repos by username: deterministic manifest parsing, then LLM extraction as schema-validated structured output, every skill linked to file-path evidence | Username in, evidence-backed skill profile out |
+| 3 ✅ | GitHub analysis of public repos by username: deterministic manifest parsing, then LLM extraction as schema-validated structured output, every skill linked to file-path evidence | Username in, evidence-backed skill profile out |
 | 4 | LLM job-skill extraction; matching and ranking with a visible score breakdown; skill-gap analysis | "Top jobs for you" with reasons and missing skills |
 | 5 | Career agent: a tool-calling loop (profile, search, job details, skill gaps) with conversation memory | Answers come from tool results, with evidence IDs |
 | 6 | Evals: labeled queries (Precision@K, NDCG for keyword vs. vector vs. hybrid), extraction accuracy, agent tool-choice accuracy; minimal UI | Results table in the README |

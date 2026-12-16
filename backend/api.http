@@ -28,3 +28,16 @@ POST {{base}}/jobs/search
 Content-Type: application/json
 
 {"query": "python backend engineer", "filters": {"country": "India"}, "limit": 5, "mode": "semantic"}
+
+### --- Day 3: GitHub skill profile ---
+### Start an analysis (returns 202 + an id; runs in the background)
+POST {{base}}/profiles/github
+Content-Type: application/json
+
+{"username": "janhaviib", "repos": ["janhaviib/skillproof-ai"], "use_llm": true}
+
+### Poll it (paste the id from the response above)
+GET {{base}}/analysis/PASTE-ID-HERE
+
+### The profile: skills grouped into demonstrated / detected, each with permalinks
+GET {{base}}/profiles/janhaviib/skills

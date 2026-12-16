@@ -4,7 +4,7 @@ An AI career agent for students and early-career developers. It reads your GitHu
 builds a skill profile where **every skill points to evidence in your code**, and matches you
 to real, current jobs with **ranking you can inspect** ("matched because…, missing…").
 
-> Status: **Day 2 of 7 complete.** Live job index + hybrid semantic search. See [the plan](docs/plan.md).
+> Status: **Day 3 of 7 complete.** Live job index, hybrid semantic search, and GitHub analysis into an evidence-backed skill profile. See [the plan](docs/plan.md).
 
 ## What works today
 
@@ -21,8 +21,21 @@ to real, current jobs with **ranking you can inspect** ("matched because…, mis
   found it. Filters apply inside both retrievers. Queries take 2–80 ms.
 - **Incremental embeddings:** only new or changed jobs are re-embedded; vectors are tagged
   with the model that made them, so a model swap can never mix vector spaces.
-- **API:** `POST /jobs/search`, browse and filter jobs, health and readiness checks.
-- **Quality:** 79 tests (parsers tested on real API responses; ingestion, embeddings and search
+- **GitHub skill profile:** give a username; public repositories are pinned to a commit and a
+  small, high-signal set of files is read (manifests, configs, top source files, a few tests;
+  never `.env`, keys, vendored or generated code). Secrets are redacted before anything is
+  stored or sent to the LLM.
+  - *Rules* read manifests and configs: a dependency line makes a skill **detected**.
+  - *Claude* (structured output against a JSON schema) reads the code and cites
+    `file id + line range` for each skill. **Every citation is checked by code**: the file
+    must be one we sent, the lines must exist and not be blank. Bad citations are dropped
+    and counted; a skill with no surviving evidence is not reported. A **demonstrated**
+    claim that only cites config is downgraded to detected.
+  - Confidence is computed by code from the kind of evidence, never by the model. Every
+    piece of evidence is a GitHub permalink to the exact lines at the analysed commit.
+- **API:** `POST /jobs/search`, browse and filter jobs, `POST /profiles/github`,
+  `GET /analysis/{id}`, `GET /profiles/{login}/skills`, health and readiness checks.
+- **Quality:** 100 tests (parsers tested on real API responses; ingestion, embeddings and search
   tested on a real Postgres + pgvector), ruff, mypy, and CI on every push.
 - **Honest notes:** what search still gets wrong, and why, is in
   [docs/search-quality-notes.md](docs/search-quality-notes.md).
@@ -38,6 +51,10 @@ companies.yaml ─▶ Greenhouse / Lever ─▶ normalize ─▶ upsert by conte
 
 query ─▶ ┬─ full-text search (filters) ─ top 50 ─┐
          └─ embed query ─▶ vector search (filters) ─ top 50 ─┴─▶ RRF merge ─▶ results + score breakdown
+
+username ─▶ repos ─▶ pin commit SHA ─▶ pick files ─▶ redact secrets ─┬─ manifest rules ──────────┐
+                                                                    └─ Claude, cites file+lines ─┴─▶ verify citations
+                                                                         ─▶ evidence (permalink) + skill + confidence
 ```
 
 | Layer | Choice |
@@ -46,6 +63,7 @@ query ─▶ ┬─ full-text search (filters) ─ top 50 ─┐
 | DB | PostgreSQL 18 + pgvector (SQLAlchemy 2, Alembic migrations) |
 | Embeddings | `BAAI/bge-small-en-v1.5` via fastembed (ONNX, no PyTorch) |
 | Search | Postgres full-text (GIN) + pgvector (HNSW) + Reciprocal Rank Fusion |
+| LLM | Claude (`claude-opus-5-5`) via the `anthropic` SDK, behind a provider-neutral interface |
 | Packaging | uv (`pyproject.toml` + `uv.lock`) |
 | Quality | pytest, ruff, mypy, GitHub Actions |
 
@@ -102,11 +120,16 @@ backend/
     schemas/                   Pydantic request/response shapes
     repositories/              database queries
     integrations/job_sources/  Greenhouse and Lever API clients
+    integrations/github/       read-only GitHub client (2 API calls per repo)
+    integrations/llm/          provider-neutral LLM interface + Claude implementation
     modules/job_intelligence/  normalization, ingestion, embedding pipeline
+    modules/developer_intelligence/  file selection, manifest rules, LLM extraction, analysis
+    modules/skill_evidence/    skill catalogue (canonical names, aliases, categories)
     ai/embeddings/             embedding model interface (+ a fake for tests)
     ai/retrieval/              hybrid search and rank fusion
     ingest_cli.py              `python -m app.ingest_cli [--embed]`
     embed_cli.py               `python -m app.embed_cli [--reembed]`
+    analyze_cli.py             `python -m app.analyze_cli <username> [--repo o/r] [--no-llm]`
   migrations/                  Alembic
   tests/                       fixtures are real API responses
 data/sources/companies.yaml    which job boards to index

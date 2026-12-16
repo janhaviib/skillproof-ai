@@ -80,7 +80,9 @@ choose `backend\.venv`.
 
 | To do this | Do this |
 |---|---|
-| Run the API with breakpoints | **F5** → "API (uvicorn, debug)" → open <http://localhost:8000/docs> |
+| Run the API with breakpoints | **F5** (or **Fn + F5** on most laptops) → "API (uvicorn, debug)" → open <http://localhost:8000/docs>. F5 does nothing? See [When F5 doesn't work](#when-f5-doesnt-work) |
+| Run the API without the debugger | Terminal: `cd backend` then `uv run uvicorn app.main:app --reload` |
+| Build a skill profile | Terminal: `cd backend` then `uv run python -m app.analyze_cli janhaviib --repo janhaviib/skillproof-ai` (add `--no-llm` to run without an API key) |
 | Try requests | Open `backend/api.http`, click **Send Request** |
 | Run tests | Testing panel (flask icon) → ▶ Run All. Needs `docker compose up -d` first |
 | Look at the database | PostgreSQL panel → add connection: localhost, 5432, user `skillproof`, password `skillproof`, db `skillproof` |
@@ -96,6 +98,28 @@ I push each day's work to `main` on GitHub. Each day:
 
 If you change code yourself, commit and push it before I start the next day, so we don't
 both edit the same files.
+
+## When F5 doesn't work
+
+On most laptops the F-keys are media keys by default (F5 may change brightness or do
+nothing). Any of these does the same thing as F5:
+
+1. **Fn + F5.** To make F1–F12 work without Fn, press **Fn + Esc** (Fn Lock) on most Lenovo,
+   HP, Asus and Dell laptops, or switch "Action keys mode" off in the BIOS/UEFI settings.
+2. **Menu:** Run → Start Debugging.
+3. **Sidebar:** click the Run and Debug icon (the ▶ with a bug, or **Ctrl+Shift+D**), choose
+   **API (uvicorn, debug)** in the dropdown at the top, then click the green ▶.
+4. **Command Palette:** **Ctrl+Shift+P** → type `Debug: Select and Start Debugging` → pick
+   **API (uvicorn, debug)**.
+5. **Rebind it:** **Ctrl+K Ctrl+S** (Keyboard Shortcuts) → search `Start Debugging` →
+   double-click it → press a free combination such as **Ctrl+Alt+D** → Enter.
+6. **No debugger at all:** in the terminal, `cd backend` then
+   `uv run uvicorn app.main:app --reload`. You lose breakpoints but the API runs the same,
+   and `--reload` restarts it whenever you save a file.
+
+If the dropdown in option 3 is empty or the debugger starts and stops at once: check the
+interpreter is `backend\.venv` (step 4) and that the **Python Debugger** extension is
+installed. The configurations live in `.vscode/launch.json`.
 
 ## Troubleshooting
 

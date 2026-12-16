@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -35,6 +36,20 @@ class Settings(BaseSettings):
     # Search
     search_candidates_per_retriever: int = 50  # top-K taken from keyword and from vector search
     rrf_k: int = 60  # reciprocal rank fusion constant (60 is the value from the original paper)
+
+    # GitHub (Day 3). A token is optional: it raises the API limit from 60 to 5,000 requests/hour.
+    github_token: str | None = None
+    analysis_max_repos: int = 6
+    analysis_max_source_files: int = 12  # per repository, sent to the LLM
+    analysis_max_file_bytes: int = 40_000
+    analysis_max_total_bytes: int = 150_000  # per repository: caps LLM cost
+
+    # LLM (Day 3). Provider-neutral interface; "anthropic" is the implemented provider.
+    llm_provider: str = "anthropic"
+    llm_model: str = "claude-opus-5-5"
+    # Extraction is a focused task, so effort starts low; raise it only if evals show gains.
+    llm_effort: Literal["low", "medium", "high", "xhigh", "max"] = "low"
+    llm_max_tokens: int = 16000
 
 
 @lru_cache

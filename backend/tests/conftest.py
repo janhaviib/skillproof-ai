@@ -42,7 +42,9 @@ def db() -> Iterator[Session]:
     yield session
     session.close()
     with engine.begin() as conn:
-        conn.execute(text("TRUNCATE jobs, job_embeddings, ingestion_runs"))
+        conn.execute(
+            text("TRUNCATE jobs, job_embeddings, ingestion_runs, candidates, skills CASCADE")
+        )
 
 
 @pytest.fixture
