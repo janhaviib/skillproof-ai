@@ -11,9 +11,10 @@ JobFunction = Literal["engineering", "data", "design", "product", "business", "o
 class MatchedSkillOut(BaseModel):
     skill: str
     importance: Literal["required", "preferred"]
-    your_status: Literal["demonstrated", "detected", "implied"]
+    your_status: Literal["demonstrated", "detected", "described", "implied", "listed"]
     implied_by: str | None
     your_evidence: str | None  # permalink into your code
+    your_quote: str | None = None  # the resume line that shows it
     job_says: str  # the job's own words
 
 

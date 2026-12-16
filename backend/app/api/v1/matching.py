@@ -40,7 +40,7 @@ def _candidate(db: Session, login: str) -> CandidateSkills:
     return candidate
 
 
-def _to_out(s: ScoredJob) -> JobMatch:
+def to_out(s: ScoredJob) -> JobMatch:
     return JobMatch(
         job=JobSummary.model_validate(s.job),
         score=s.score,
@@ -55,6 +55,7 @@ def _to_out(s: ScoredJob) -> JobMatch:
                 your_status=m.your_status,  # type: ignore[arg-type]
                 implied_by=m.via,
                 your_evidence=m.your_evidence,
+                your_quote=m.your_quote,
                 job_says=m.job_snippet,
             )
             for m in s.matched
@@ -99,7 +100,7 @@ def matches(
         functions=list(funcs),
         profile_skills=len(candidate.held),
         jobs_scored=scored,
-        items=[_to_out(s) for s in ranked[:limit]],
+        items=[to_out(s) for s in ranked[:limit]],
     )
 
 

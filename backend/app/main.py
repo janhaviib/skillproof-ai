@@ -12,7 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.ai.embeddings.embedder import warm_up
-from app.api.v1 import agent, health, jobs, matching, profiles
+from app.api.v1 import agent, health, jobs, matching, profiles, resume
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.web import mount_frontend
@@ -87,6 +87,7 @@ app.include_router(jobs.router, prefix="/api/v1")
 app.include_router(profiles.router, prefix="/api/v1")
 app.include_router(matching.router, prefix="/api/v1")
 app.include_router(agent.router, prefix="/api/v1")
+app.include_router(resume.router, prefix="/api/v1")
 
 if settings.static_dir:
     # Last, so API routes win: every other path gets the web app.

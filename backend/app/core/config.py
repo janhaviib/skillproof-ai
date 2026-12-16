@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     rate_limits: bool = False
     analyses_per_hour: int = 6
     agent_messages_per_hour: int = 40
+    resumes_per_hour: int = 30  # parsing is local and cheap; this only stops scripted abuse
     # Rankings computed at once (0: no limit). 1 on a 512 MB host: each holds a pool of jobs
     # in memory, and a fractional CPU gains nothing from running them in parallel.
     matching_concurrency: int = 0

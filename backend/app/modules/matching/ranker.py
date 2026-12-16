@@ -68,10 +68,18 @@ def job_function(title: str) -> Function:
     return "other"
 
 
-Status = Literal["demonstrated", "detected", "implied"]
+Status = Literal["demonstrated", "detected", "described", "implied", "listed"]
+# Strongest first. Code beats a resume line; a resume bullet that uses a skill beats a bare list.
+STATUS_ORDER: tuple[Status, ...] = ("demonstrated", "detected", "described", "implied", "listed")
 
 WEIGHTS = {"skills": 0.55, "semantic": 0.20, "level": 0.15, "freshness": 0.10}
-CREDIT: dict[str, float] = {"demonstrated": 1.0, "detected": 0.6, "implied": 0.4}
+CREDIT: dict[str, float] = {
+    "demonstrated": 1.0,  # shown in code, with a permalink
+    "detected": 0.6,  # in a manifest or config
+    "described": 0.5,  # used in a resume experience or project bullet
+    "implied": 0.4,  # follows from another skill (FastAPI implies Python)
+    "listed": 0.3,  # only named in a resume skills list
+}
 IMPORTANCE_WEIGHT = {"required": 1.0, "preferred": 0.5}
 SMOOTHING = 1.0
 SEMANTIC_FLOOR, SEMANTIC_CEIL = 0.50, 0.70  # measured: p10 0.53, p90 0.65 on live jobs
@@ -93,6 +101,7 @@ class HeldSkill:
     status: Status
     evidence_url: str | None
     via: str | None = None  # for implied skills: which skill implied it
+    quote: str | None = None  # for resume skills: the line that shows it
 
 
 @dataclass
@@ -103,6 +112,7 @@ class MatchedSkill:
     via: str | None
     your_evidence: str | None
     job_snippet: str
+    your_quote: str | None = None
 
 
 @dataclass
@@ -150,9 +160,7 @@ def load_candidate(db: Session, login: str) -> CandidateSkills | None:
             if implied not in held:
                 held[implied] = HeldSkill("implied", held[name].evidence_url, via=name)
     summaries = [r.summary for r in profile.repositories if r.summary]
-    ordered = sorted(
-        held, key=lambda n: ("demonstrated", "detected", "implied").index(held[n].status)
-    )
+    ordered = sorted(held, key=lambda n: STATUS_ORDER.index(held[n].status))
     text = "Skills: " + ", ".join(ordered[:40])
     if summaries:
         text += ". Projects: " + " ".join(summaries[:5])
@@ -203,8 +211,14 @@ def score_job(
         if h:
             matched.append(
                 MatchedSkill(
-                    js.skill_name, js.importance, h.status, h.via, h.evidence_url, js.snippet
-                )
+                    js.skill_name,
+                    js.importance,
+                    h.status,
+                    h.via,
+                    h.evidence_url,
+                    js.snippet,
+                    h.quote,
+                )  # fmt: skip
             )
         else:
             missing.append(MissingSkill(js.skill_name, js.importance, js.snippet))
