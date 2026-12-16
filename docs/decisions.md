@@ -276,3 +276,40 @@ are simply not sent to other providers).
 **Trade-off:** a smaller open model makes more mistakes than Claude in code reading and tool
 choice. The citation check (D21) catches made-up IDs whichever model answers, and Day 6's
 evals will measure the difference instead of assuming it.
+
+## D23. Evals: pooled graded labels, honest about their limits (Day 6)
+
+**Choice:** search is judged TREC-style. For each of 22 queries the top results of keyword,
+semantic and hybrid search (and of the weight ablation) are pooled, and every pooled job gets
+a grade: 0 not relevant, 1 partly, 2 a clear fit. Labels are keyed by `source:external_id`, so
+they survive re-ingestion on another machine. Metrics are P@10, NDCG@10 (the ideal ranking
+uses every judged job for the query, not just the retrieved ones), MRR, judged@10 coverage,
+and a count of failed queries (NDCG < 0.3), because the average hides the worst case.
+Extraction is scored with micro precision/recall/F1 against 11 postings labelled by hand, plus
+required-vs-preferred accuracy. The agent is scored per scenario on tool choice, arguments,
+answering, and the unverified-citation rate.
+**Why:** pooling is the standard way to judge ranked lists without labelling 5,300 jobs per
+query; reporting judged@10 shows the pool was deep enough (it is 1.0 for every mode).
+**Caveats:** the judgments were made by Claude from each job's title, company and extracted
+skills, then spot-checked, not by several independent people, so treat differences of a few
+points as noise. 22 queries is small. The agent eval calls a real LLM and is not run in CI
+(a scripted model checks the scoring code instead).
+**Outcome:** semantic-only search has the best average; hybrid has the fewest failures. Hybrid
+stays the default and the ablation is reported rather than tuned on the same 22 queries.
+
+## D24. The web app: an editorial design, no backend changes (Day 6)
+
+**Choice:** React 19 + TypeScript on Vite, Tailwind CSS v4, TanStack Query for server state,
+React Router. The app talks only to the existing API (the dev server proxies `/api`, so no
+CORS change). The look is editorial rather than "dashboard": warm paper and ink colours, a
+serif (Instrument Serif) for headlines and numbers, Geist for text, mono labels, hairline
+rules, one deep-green accent. Skill states have one visual language everywhere (solid dot
+demonstrated, half detected, ring implied, dashed missing).
+**Why:** the product's promise is evidence, so the interface puts the evidence one click
+away: every match opens to its score breakdown, the job's own words, and a permalink to the
+lines of your code; agent answers show numbered sources, and a source the backend could not
+verify is struck through in red rather than hidden. No sign-up: a GitHub username is the
+session (kept in localStorage), which matches the API.
+**Details that matter:** the agent page is code-split (the markdown renderer loads on first
+visit); dark mode follows the system and is set before first paint; filters are debounced;
+reduced motion is respected; dialogs close on Esc and return focus.

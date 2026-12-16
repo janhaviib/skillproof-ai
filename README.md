@@ -4,7 +4,7 @@ An AI career agent for students and early-career developers. It reads your GitHu
 builds a skill profile where **every skill points to evidence in your code**, and matches you
 to real, current jobs with **ranking you can inspect** ("matched because…, missing…").
 
-> Status: **Day 5 of 7 complete.** Live job index, hybrid semantic search, evidence-backed skill profiles from GitHub, job matching with a score you can check, skill gaps, and a career agent that answers from tool results and cites them. See [the plan](docs/plan.md).
+> Status: **Day 6 of 7 complete.** Live job index, hybrid semantic search, evidence-backed skill profiles from GitHub, job matching with a score you can check, skill gaps, a career agent that cites its sources, measured quality ([evals](#evals-measured-not-assumed)), and a web app. See [the plan](docs/plan.md).
 
 ## What works today
 
@@ -63,10 +63,67 @@ to real, current jobs with **ranking you can inspect** ("matched because…, mis
   `GET /analysis/{id}`, `GET /profiles/{login}/skills`, `GET /profiles/{login}/matches`,
   `GET /profiles/{login}/skill-gaps`, `POST /agent/conversations`,
   `POST /agent/conversations/{id}/messages`, health and readiness checks.
-- **Quality:** 175 tests (parsers tested on real API responses; ingestion, embeddings and search
+- **Web app** (`frontend/`): enter a GitHub username, watch the analysis, then browse ranked
+  matches (open any role to see how its score adds up and the code behind each skill), what
+  to learn next, your evidence, job search with a switch between keyword, meaning and hybrid,
+  and the career agent, whose answers read like an article with numbered, checked sources.
+  Light and dark, keyboard friendly, works on a phone.
+- **Evals:** labelled search queries, labelled job postings and agent scenarios, run with one
+  command; results below.
+- **Quality:** 186 backend tests (parsers tested on real API responses; ingestion, embeddings and search
   tested on a real Postgres + pgvector), ruff, mypy, and CI on every push.
 - **Honest notes:** what search still gets wrong, and why, is in
   [docs/search-quality-notes.md](docs/search-quality-notes.md).
+
+## Evals: measured, not assumed
+
+Run them with `uv run python -m app.evals all` (search + extraction, no LLM needed) and
+`uv run python -m app.evals agent --login <username>` (uses your configured LLM). Labels live
+in `data/evals/`; method and caveats in [docs/decisions.md](docs/decisions.md) (D23).
+
+**Search: 22 natural-language queries, top 10, 468 graded judgments (0/1/2)**
+
+| Mode | P@10 | NDCG@10 | MRR | Failed queries (NDCG < 0.3) | Median latency |
+|---|---|---|---|---|---|
+| Keyword (Postgres full-text) | 0.536 | 0.475 | 0.647 | 8 | ~50 ms |
+| Semantic (bge-small, pgvector) | **0.718** | **0.663** | 0.879 | 2 | ~11 ms |
+| Hybrid (RRF, k=60) | 0.668 | 0.618 | **0.882** | **1** | ~60 ms |
+
+Every one of the top 10 results in every mode is judged (judged@10 = 1.0), so no score is
+inflated by unjudged results.
+
+What this says, honestly:
+- **Semantic beats hybrid on average.** Keyword search drags hybrid down on concept queries:
+  stemming makes "database internals" match *Internal Audit* and "computer vision" match
+  *Compute Platform*.
+- **Hybrid has the best worst case.** Semantic search scores 0.0 on "android kotlin";
+  keyword search wins on exact-technology queries (Spark, Android/Kotlin, embedded C++,
+  full-stack TypeScript), and fusion keeps those from failing. One failed query instead of two.
+- **Down-weighting keyword search** (offline ablation, the app is unchanged):
+
+  | Keyword weight in RRF | 1.0 (shipped) | 0.5 | 0.3 | 0.0 (semantic only) |
+  |---|---|---|---|---|
+  | NDCG@10 | 0.620 | 0.634 | 0.657 | 0.663 |
+  | Failed queries | 1 | 2 | 2 | 2 |
+
+  The trade is average quality against robustness. With 22 queries the differences are
+  small, so hybrid stays the default; the next step is more labelled queries, then a
+  query-dependent weight (lean on keywords when the query names a technology).
+
+**Job-skill extraction: 11 real postings labelled by hand (required / nice to have)**
+
+| Precision | Recall | F1 | Required-vs-preferred accuracy |
+|---|---|---|---|
+| 0.959 | 0.940 | 0.949 | 89% |
+
+The misses are instructive: "familiarity with Python" read as *nice to have*; "Generative
+AI" found in a company blurb; Git and REST APIs missed when only implied. A regression test
+keeps F1 ≥ 0.9.
+
+**Agent: 10 scenarios** scored on tool choice (did it call the tools the question needs?),
+arguments (e.g. `work_mode=remote` for "remote roles"), whether it answered, citations, and
+the share of citations that tools never returned (should be 0). Run it with your own key;
+it cleans up the conversations it creates. CI runs the same scoring against a scripted model.
 
 ## Architecture (so far)
 
@@ -93,7 +150,8 @@ username ─▶ repos ─▶ pin commit SHA ─▶ pick files ─▶ redact secr
 | Search | Postgres full-text (GIN) + pgvector (HNSW) + Reciprocal Rank Fusion |
 | LLM | Provider-neutral interface. **Free by default:** Groq (`openai/gpt-oss-120b`) or Ollama (local) through one OpenAI-compatible adapter. Optional: Claude (`claude-opus-5-5`) via the `anthropic` SDK |
 | Packaging | uv (`pyproject.toml` + `uv.lock`) |
-| Quality | pytest, ruff, mypy, GitHub Actions |
+| Web | React 19 + TypeScript, Vite, Tailwind CSS v4, TanStack Query, React Router |
+| Quality | pytest, ruff, mypy, Vitest, GitHub Actions; evals in `app/evals` |
 
 Why these choices: [docs/decisions.md](docs/decisions.md).
 
@@ -135,6 +193,15 @@ uv run python -m app.analyze_cli janhaviib    # build the skill profile (once)
 uv run python -m app.agent_cli janhaviib      # then ask: "Which backend internships fit me?"
 ```
 
+Open the web app (needs [Node.js](https://nodejs.org/) 20+), with the API still running in
+another terminal:
+
+```powershell
+cd frontend
+npm install
+npm run dev                                # http://localhost:5173
+```
+
 Run the checks:
 
 ```powershell
@@ -173,6 +240,9 @@ backend/
     agent_cli.py               `python -m app.agent_cli <username>`: chat in the terminal
   migrations/                  Alembic
   tests/                       fixtures are real API responses
+    evals/                     `python -m app.evals {search,extraction,agent,all}`
+frontend/                      the web app (React + TypeScript)
+data/evals/                    labelled queries, postings and agent scenarios
 data/sources/companies.yaml    which job boards to index
 docs/                          plan and design decisions
 ```

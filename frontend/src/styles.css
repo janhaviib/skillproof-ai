@@ -1,0 +1,245 @@
+@import "tailwindcss";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+@import "@fontsource/instrument-serif/400.css";
+@import "@fontsource/instrument-serif/400-italic.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Warm paper and ink, one deep green for "proven", brass for "worth learning". */
+:root {
+  --paper: #f5f2ec;
+  --surface: #fbfaf7;
+  --sunken: #eeeae2;
+  --ink: #191714;
+  --ink-2: #57534b;
+  --ink-3: #8a847a;
+  --rule: #e3ddd2;
+  --rule-strong: #cfc7b8;
+  --accent: #1e4d3f;
+  --accent-ink: #f5f2ec;
+  --accent-soft: #e1ebe4;
+  --brass: #94681f;
+  --brass-soft: #f3e9d4;
+  --danger: #a4372a;
+  --danger-soft: #f5e2dc;
+  --shadow: 0 1px 0 rgb(25 23 20 / 0.04), 0 12px 32px -12px rgb(25 23 20 / 0.18);
+}
+
+.dark {
+  --paper: #121110;
+  --surface: #1a1917;
+  --sunken: #0d0c0b;
+  --ink: #ede8df;
+  --ink-2: #b5aea2;
+  --ink-3: #7e786e;
+  --rule: #2b2925;
+  --rule-strong: #3d3a34;
+  --accent: #8cc4aa;
+  --accent-ink: #10201a;
+  --accent-soft: #1b2a24;
+  --brass: #d6ac5e;
+  --brass-soft: #2b2416;
+  --danger: #e08a7c;
+  --danger-soft: #2e1a16;
+  --shadow: 0 1px 0 rgb(0 0 0 / 0.3), 0 16px 40px -12px rgb(0 0 0 / 0.6);
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-brass: var(--brass);
+  --color-brass-soft: var(--brass-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --shadow-float: var(--shadow);
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, "SFMono-Regular", monospace;
+  --font-display: "Instrument Serif", ui-serif, Georgia, serif;
+}
+
+@layer base {
+  html {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01", "cv11";
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    min-height: 100dvh;
+  }
+  ::selection {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+@layer components {
+  /* Small uppercase mono label: the "caption" voice of the interface. */
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+  .hairline {
+    border-color: var(--rule);
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  .prose-answer {
+    font-size: 1.0625rem;
+    line-height: 1.7;
+    color: var(--ink);
+  }
+  .prose-answer p {
+    margin: 0 0 0.9em;
+  }
+  .prose-answer ul,
+  .prose-answer ol {
+    margin: 0 0 1em;
+    padding-left: 1.25em;
+  }
+  .prose-answer ul {
+    list-style: disc;
+  }
+  .prose-answer ol {
+    list-style: decimal;
+  }
+  .prose-answer li {
+    margin: 0.3em 0;
+    padding-left: 0.2em;
+  }
+  .prose-answer li::marker {
+    color: var(--ink-3);
+  }
+  .prose-answer strong {
+    font-weight: 600;
+  }
+  .prose-answer h1,
+  .prose-answer h2,
+  .prose-answer h3 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 1.5rem;
+    line-height: 1.2;
+    margin: 1.2em 0 0.4em;
+  }
+  .prose-answer code {
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+    background: var(--sunken);
+    padding: 0.1em 0.35em;
+    border-radius: 4px;
+  }
+  .prose-answer table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+    margin: 0 0 1em;
+  }
+  .prose-answer th,
+  .prose-answer td {
+    border-bottom: 1px solid var(--rule);
+    padding: 0.5em 0.6em 0.5em 0;
+    text-align: left;
+  }
+}
+
+/* Motion: quiet, short, and off when the user asks for less. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes shimmer {
+  from {
+    background-position: -200% 0;
+  }
+  to {
+    background-position: 200% 0;
+  }
+}
+@keyframes drawer-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.rise {
+  animation: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.skeleton {
+  background: linear-gradient(90deg, var(--sunken) 25%, var(--rule) 50%, var(--sunken) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
+  border-radius: 6px;
+}
+.drawer-in {
+  animation: drawer-in 0.28s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.fade-in {
+  animation: fade-in 0.2s ease both;
+}
+.breathe {
+  animation: breathe 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .drawer-in,
+  .fade-in,
+  .skeleton,
+  .breathe {
+    animation: none;
+  }
+}

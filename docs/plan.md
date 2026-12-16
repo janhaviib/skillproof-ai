@@ -10,11 +10,11 @@ rather than a long feature list. Each day ends with something that runs.
 | 3 ✅ | GitHub analysis of public repos by username: deterministic manifest parsing, then LLM extraction as schema-validated structured output, every skill linked to file-path evidence | Username in, evidence-backed skill profile out |
 | 4 ✅ | LLM job-skill extraction; matching and ranking with a visible score breakdown; skill-gap analysis | "Top jobs for you" with reasons and missing skills |
 | 5 ✅ | Career agent: a tool-calling loop (profile, search, job details, skill gaps) with conversation memory | Answers come from tool results, with evidence IDs |
-| 6 | Evals: labeled queries (Precision@K, NDCG for keyword vs. vector vs. hybrid), extraction accuracy, agent tool-choice accuracy; minimal UI | Results table in the README |
+| 6 ✅ | Evals: labeled queries (Precision@K, NDCG for keyword vs. vector vs. hybrid), extraction accuracy, agent tool-choice accuracy; web app | Results table in the README |
 | 7 | Deploy, demo video, README polish, first real users | Live link |
 
 ## Deliberately not in this week
 
 Login/OAuth, private repositories, token encryption, a task queue (Redis/Dramatiq),
-recruiter features and a polished UI. Each is a reasonable next step and is listed as
+and recruiter features. Each is a reasonable next step and is listed as
 such, so the core (search, matching, agent, evals) gets the time.

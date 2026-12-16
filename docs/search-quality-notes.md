@@ -33,3 +33,11 @@ become test cases for the Day 6 evals. Each records what we saw, why, and what f
 - Synonyms: semantic search finds "K8s" and "Frontend Developer" roles that keyword search
   ranks lower.
 - Latency: 2–80 ms per query (keyword, semantic or hybrid) on a laptop-class CPU.
+
+## Measured on Day 6
+
+The evals (`python -m app.evals search`) put numbers on the notes above: semantic search
+NDCG@10 0.663, hybrid 0.618, keyword 0.475 over 22 labelled queries. Keyword search fails on
+8 of them, mostly through stemming ("database internals" → *Internal Audit*, "computer
+vision" → *Compute Platform*); semantic search fails on 2 ("android kotlin" scores 0.0);
+hybrid fails on 1. Full table and the keyword-weight ablation are in the README.
