@@ -125,13 +125,16 @@ def refresh_board(db: Session, source: JobSource, board: BoardConfig) -> Refresh
             db, board.source, board.slug, {n.external_id for n in normalized}
         )
         run.status = "succeeded"
-    except SourceError as exc:
+    except Exception as exc:
         # A broken board must not stop the other boards, and must not expire its jobs.
+        # Catch everything (not only SourceError): an API that silently changes shape raises
+        # KeyError/TypeError in the parser, and that must be isolated to this board too.
         db.rollback()
         stats = RefreshStats()
         run.status = "failed"
-        run.error_message = str(exc)[:2000]
-        logger.warning("board refresh failed", extra={"board": board.slug, "error": str(exc)})
+        run.error_message = f"{type(exc).__name__}: {exc}"[:2000]
+        log = logger.warning if isinstance(exc, SourceError) else logger.exception
+        log("board refresh failed", extra={"board": board.slug, "error": str(exc)})
     for field, value in asdict(stats).items():
         setattr(run, field, value)
     run.finished_at = datetime.now(UTC)

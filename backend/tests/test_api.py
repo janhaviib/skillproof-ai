@@ -59,3 +59,9 @@ def test_job_detail_and_404(db: Session) -> None:
     assert resp.json()["description"]
 
     assert client.get(f"/api/v1/jobs/{uuid.uuid4()}").status_code == 404
+
+
+def test_company_filter_treats_wildcards_literally(db: Session) -> None:
+    seed(db)
+    assert client.get("/api/v1/jobs", params={"company": "%"}).json()["total"] == 0
+    assert client.get("/api/v1/jobs", params={"company": "acm"}).json()["total"] == 3

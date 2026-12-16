@@ -6,6 +6,9 @@ TEST_DATABASE_URL = os.environ.get(
     "TEST_DATABASE_URL",
     "postgresql+psycopg://skillproof:skillproof@localhost:5432/skillproof_test",
 )
+if not TEST_DATABASE_URL.rsplit("/", 1)[-1].endswith("_test"):
+    # The fixture below DROPS the whole schema. Never let it point at a real database.
+    raise RuntimeError(f"TEST_DATABASE_URL must name a *_test database, got {TEST_DATABASE_URL}")
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL  # must be set before the app is imported
 
 from collections.abc import Iterator  # noqa: E402

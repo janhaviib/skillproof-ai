@@ -80,3 +80,12 @@ def test_get_json_gives_up_after_max_retries(monkeypatch: pytest.MonkeyPatch) ->
 
     with pytest.raises(SourceError, match="after retries"):
         get_json(_client(httpx.MockTransport(handler)), "https://example.test/x", max_retries=2)
+
+
+def test_get_json_non_json_body_is_a_source_error() -> None:
+    # Some boards answer 200 with an HTML error page; that must not crash the whole run.
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, text="<html>maintenance</html>")
+
+    with pytest.raises(SourceError, match="not valid JSON"):
+        get_json(_client(httpx.MockTransport(handler)), "https://example.test/x")

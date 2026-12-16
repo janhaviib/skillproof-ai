@@ -57,7 +57,10 @@ def get_json(
                 raise SourceError(f"network error for {url}: {exc}") from exc
         else:
             if resp.status_code == 200:
-                return resp.json()
+                try:
+                    return resp.json()
+                except ValueError as exc:  # e.g. an HTML maintenance page with status 200
+                    raise SourceError(f"{url} returned a body that is not valid JSON") from exc
             if resp.status_code != 429 and resp.status_code < 500:
                 raise SourceError(f"{url} returned HTTP {resp.status_code}")
             if attempt == max_retries:

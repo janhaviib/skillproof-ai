@@ -97,7 +97,7 @@ def test_failed_board_records_run_and_does_not_expire_jobs(db: Session) -> None:
     assert jobs_by_id(db)["1"].status == "active"
     runs = db.scalars(select(IngestionRun).order_by(IngestionRun.started_at)).all()
     assert [r.status for r in runs] == ["succeeded", "failed"]
-    assert runs[-1].error_message == "board is down"
+    assert runs[-1].error_message == "SourceError: board is down"
 
 
 def test_duplicate_posting_in_one_fetch_is_stored_once(db: Session) -> None:
@@ -130,3 +130,17 @@ def test_rule_changes_reach_unchanged_jobs_without_reembedding(
     assert stats.unchanged == 1
     assert job.country == "Testland"
     assert not job.needs_embedding
+
+
+class BrokenParserSource(FakeSource):
+    def fetch_jobs(self, company_slug: str, company_name: str) -> list[SourceJob]:
+        raise KeyError("id")  # e.g. the API changed shape and a field disappeared
+
+
+def test_unexpected_error_in_one_board_is_isolated(db: Session) -> None:
+    refresh_board(db, FakeSource([make_job("1")]), BOARD)
+    stats = refresh_board(db, BrokenParserSource(), BOARD)
+    assert stats.expired == 0
+    assert jobs_by_id(db)["1"].status == "active"
+    run = db.scalars(select(IngestionRun).order_by(IngestionRun.started_at.desc())).first()
+    assert run is not None and run.status == "failed"

@@ -21,7 +21,9 @@ def _filtered(filters: JobFilters) -> Any:
     if filters.country:
         stmt = stmt.where(func.lower(Job.country) == filters.country.lower())
     if filters.company:
-        stmt = stmt.where(Job.company_name.ilike(f"%{filters.company}%"))
+        # Escape LIKE wildcards so user input is matched literally ("%" means a percent sign).
+        escaped = filters.company.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        stmt = stmt.where(Job.company_name.ilike(f"%{escaped}%", escape="\\"))
     return stmt
 
 
