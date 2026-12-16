@@ -5,29 +5,33 @@
 # `slug` is the company's board token at the source. Every slug below was checked to
 # return HTTP 200 on 2026-12-16. A slug that later breaks is logged as a failed
 # ingestion run and skipped; its existing jobs are left as they are.
+#
+# Optional, for outreach: `domain` (the company's email/web domain) and `github_org`
+# (its public GitHub organisation, whose members may have published an email). A wrong or
+# missing org only means fewer contacts: the lookup returns nobody.
 
 greenhouse:
-  - {slug: groww, name: Groww}
-  - {slug: hackerrank, name: HackerRank}
-  - {slug: druva, name: Druva}
-  - {slug: okta, name: Okta}
-  - {slug: zscaler, name: Zscaler}
-  - {slug: mongodb, name: MongoDB}
-  - {slug: rubrik, name: Rubrik}
-  - {slug: databricks, name: Databricks}
-  - {slug: stripe, name: Stripe}
-  - {slug: gitlab, name: GitLab}
-  - {slug: elastic, name: Elastic}
-  - {slug: twilio, name: Twilio}
-  - {slug: coinbase, name: Coinbase}
-  - {slug: airbnb, name: Airbnb}
-  - {slug: figma, name: Figma}
-  - {slug: cloudflare, name: Cloudflare}
+  - {slug: groww, name: Groww, domain: groww.in}
+  - {slug: hackerrank, name: HackerRank, domain: hackerrank.com}
+  - {slug: druva, name: Druva, domain: druva.com}
+  - {slug: okta, name: Okta, domain: okta.com, github_org: okta}
+  - {slug: zscaler, name: Zscaler, domain: zscaler.com, github_org: zscaler}
+  - {slug: mongodb, name: MongoDB, domain: mongodb.com, github_org: mongodb}
+  - {slug: rubrik, name: Rubrik, domain: rubrik.com, github_org: rubrikinc}
+  - {slug: databricks, name: Databricks, domain: databricks.com, github_org: databricks}
+  - {slug: stripe, name: Stripe, domain: stripe.com, github_org: stripe}
+  - {slug: gitlab, name: GitLab, domain: gitlab.com, github_org: gitlabhq}
+  - {slug: elastic, name: Elastic, domain: elastic.co, github_org: elastic}
+  - {slug: twilio, name: Twilio, domain: twilio.com, github_org: twilio}
+  - {slug: coinbase, name: Coinbase, domain: coinbase.com, github_org: coinbase}
+  - {slug: airbnb, name: Airbnb, domain: airbnb.com, github_org: airbnb}
+  - {slug: figma, name: Figma, domain: figma.com, github_org: figma}
+  - {slug: cloudflare, name: Cloudflare, domain: cloudflare.com, github_org: cloudflare}
 
 lever:
-  - {slug: meesho, name: Meesho}
-  - {slug: paytm, name: Paytm}
-  - {slug: zeta, name: Zeta}
-  - {slug: mindtickle, name: Mindtickle}
-  - {slug: cred, name: CRED}
-  - {slug: palantir, name: Palantir}
+  - {slug: meesho, name: Meesho, domain: meesho.com}
+  - {slug: paytm, name: Paytm, domain: paytm.com, github_org: paytm}
+  - {slug: zeta, name: Zeta, domain: zeta.tech}
+  - {slug: mindtickle, name: Mindtickle, domain: mindtickle.com}
+  - {slug: cred, name: CRED, domain: cred.club}
+  - {slug: palantir, name: Palantir, domain: palantir.com, github_org: palantir}

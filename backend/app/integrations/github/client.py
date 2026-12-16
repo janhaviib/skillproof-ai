@@ -99,6 +99,16 @@ class GitHubClient:
             raise GitHubError(f"GitHub returned HTTP {resp.status_code} for {url}")
         return resp
 
+    def org_public_members(self, org: str, limit: int = 30) -> list[str]:
+        """Logins of people who chose to show their membership of `org`."""
+        resp = self._get(f"{API}/orgs/{org}/public_members", params={"per_page": min(limit, 100)})
+        return [m["login"] for m in resp.json()[:limit] if isinstance(m, dict) and "login" in m]
+
+    def user(self, login: str) -> dict[str, Any]:
+        """A public profile: name, public email (if the person published one), bio, links."""
+        data = self._get(f"{API}/users/{login}").json()
+        return data if isinstance(data, dict) else {}
+
     def list_public_repos(self, username: str) -> list[RepoInfo]:
         """The user's own public repos (not forks they made), most recently pushed first."""
         resp = self._get(

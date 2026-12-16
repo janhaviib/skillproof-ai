@@ -36,7 +36,8 @@ router = APIRouter(prefix="/resume", tags=["resume"])
 _limit = Depends(rate_limit("resume", "resumes_per_hour"))
 
 
-def _profile(r: ResumeAnalysis) -> ResumeProfile:
+def profile_from_analysis(r: ResumeAnalysis) -> ResumeProfile:
+    """The analysis the client sent back, as the module's dataclass."""
     return ResumeProfile(
         skills=[ResumeSkill(s.name, s.status, s.quote, s.section) for s in r.skills],
         sections=r.sections,
@@ -66,7 +67,7 @@ def matches(
     db: Annotated[Session, Depends(get_db)],
     embedder: Annotated[Embedder, Depends(get_embedder)],
 ) -> MatchResponse:
-    candidate = candidate_from_resume(_profile(body.resume))
+    candidate = candidate_from_resume(profile_from_analysis(body.resume))
     if body.github_login:
         github = load_candidate(db, body.github_login)
         if github is None:
@@ -89,7 +90,7 @@ def matches(
 
 @router.post("/fit", response_model=ResumeFitResponse, dependencies=[_limit])
 def fit(body: ResumeFitRequest, db: Annotated[Session, Depends(get_db)]) -> ResumeFitResponse:
-    result = job_fit(db, _profile(body.resume), body.job_id)
+    result = job_fit(db, profile_from_analysis(body.resume), body.job_id)
     if result is None:
         raise HTTPException(404, "job not found")
     return ResumeFitResponse(

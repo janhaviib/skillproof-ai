@@ -29,7 +29,12 @@ class Settings(BaseSettings):
     rate_limits: bool = False
     analyses_per_hour: int = 6
     agent_messages_per_hour: int = 40
-    resumes_per_hour: int = 30  # parsing is local and cheap; this only stops scripted abuse
+    resumes_per_hour: int = 30
+    outreach_per_hour: int = 30  # contact lookups + drafts; each may call GitHub or the LLM
+    # Who judges drafts: "llm" (the configured LLM, free on Groq) or "rules" (no model).
+    decision_provider: Literal["llm", "rules"] = (
+        "llm"  # parsing is local and cheap; this only stops scripted abuse
+    )
     # Rankings computed at once (0: no limit). 1 on a 512 MB host: each holds a pool of jobs
     # in memory, and a fractional CPU gains nothing from running them in parallel.
     matching_concurrency: int = 0

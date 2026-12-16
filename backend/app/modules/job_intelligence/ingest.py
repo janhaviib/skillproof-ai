@@ -33,6 +33,8 @@ class BoardConfig:
     source: str
     slug: str
     name: str
+    domain: str | None = None  # the company's email/web domain, for outreach
+    github_org: str | None = None  # its GitHub organisation, if it has a public one
 
 
 @dataclass
@@ -49,7 +51,15 @@ def load_board_configs(path: Path) -> list[BoardConfig]:
     boards = []
     for source in ("greenhouse", "lever"):
         for entry in data.get(source) or []:
-            boards.append(BoardConfig(source=source, slug=entry["slug"], name=entry["name"]))
+            boards.append(
+                BoardConfig(
+                    source=source,
+                    slug=entry["slug"],
+                    name=entry["name"],
+                    domain=entry.get("domain"),
+                    github_org=entry.get("github_org"),
+                )
+            )
     return boards
 
 
