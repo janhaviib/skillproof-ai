@@ -300,3 +300,16 @@ def test_matches_and_gaps_api(db: Session, world: HashingEmbedder) -> None:
         )
     finally:
         app.dependency_overrides.clear()
+
+
+def test_substring_prefilter_never_hides_a_skill_name() -> None:
+    """Every catalogue skill written plainly is still found after the fast substring check."""
+    from app.modules.skill_evidence.catalogue import CATALOGUE
+    from app.modules.skill_evidence.text_matching import _OVERRIDES, skills_in
+
+    missed = [
+        name
+        for name in CATALOGUE
+        if name not in _OVERRIDES and name not in skills_in(f"Experience with {name}, please.")
+    ]
+    assert missed == []

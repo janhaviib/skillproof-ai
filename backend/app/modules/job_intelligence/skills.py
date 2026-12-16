@@ -201,7 +201,8 @@ def extract_pending(db: Session, batch_size: int = 500) -> ExtractionStats:
             stats.jobs += 1
             stats.skills += len(findings)
             stats.jobs_without_skills += 0 if findings else 1
-        db.commit()
+        db.commit()  # each batch is saved, so an interrupted run resumes where it stopped
+        logger.info("job skills progress", extra={"jobs_done": stats.jobs})
     return stats
 
 

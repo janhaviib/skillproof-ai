@@ -68,9 +68,34 @@ _OVERRIDES: dict[str, tuple[str, bool]] = {
               r"delivery|ways|software))|\bscrum\b|\bkanban\b", False),
 }  # fmt: skip
 
+# Lowercase words that every match of an override contains. A line without any of them is
+# skipped without running the regex. Required for each override (checked at import).
+_OVERRIDE_NEEDLES: dict[str, tuple[str, ...]] = {
+    "Go": ("go",), "C": ("c++", "c programming", "c language"), "Java": ("java",),
+    "JavaScript": ("java", "js", "es6"), "TypeScript": ("typescript", "ts"), "Node.js": ("node",),
+    "React": ("react",), "Express": ("express",), "REST APIs": ("rest",), "Swift": ("swift",),
+    "Ruby": ("ruby", "rails"), "Git": ("git",), "Shell": ("shell script", "bash"),
+    "Excel": ("excel",), "Flask": ("flask",), "Celery": ("celery",), "Jest": ("jest",),
+    "Vite": ("vite",), "Angular": ("angular",), "Flutter": ("flutter",),
+    "Snowflake": ("snowflake",), "Dart": ("dart",), "Apache Spark": ("spark",),
+    "Google Cloud": ("google cloud", "gcp"), "Machine Learning": ("machine", "ml"),
+    "LLMs": ("llm", "large language model"), "Retrieval-Augmented Generation": ("retrieval", "rag"),
+    "Generative AI": ("generative ai", "gen"),
+    "Data Structures & Algorithms": ("data structures", "dsa"),
+    "Unit Testing": ("unit", "tdd", "test"), "CI/CD": ("ci", "continuous"),
+    "Microservices": ("micro",), "Hugging Face Transformers": ("hugging",),
+    "scikit-learn": ("scikit", "sklearn"), "SQL": ("sql",), "C++": ("c++", "cpp"),
+    "C#": ("c#", "csharp"), "iOS": ("ios",), "Android": ("android",), "Linux": ("linux", "unix"),
+    "Agile": ("agile", "scrum", "kanban"),
+}  # fmt: skip
+
+
+def _default_terms(name: str, aliases: tuple[str, ...]) -> list[str]:
+    return [name, *(a for a in aliases if a not in _NOT_IN_PROSE)]
+
 
 def _default_pattern(name: str, aliases: tuple[str, ...]) -> str:
-    terms = [name, *(a for a in aliases if a not in _NOT_IN_PROSE)]
+    terms = _default_terms(name, aliases)
     escaped = sorted(
         {re.escape(t.lower()).replace(r"\ ", r"[\s-]") for t in terms}, key=len, reverse=True
     )
@@ -78,15 +103,28 @@ def _default_pattern(name: str, aliases: tuple[str, ...]) -> str:
 
 
 PATTERNS: dict[str, re.Pattern[str]] = {}
+# Python's regex engine can't skip ahead to a literal when a pattern starts with a lookbehind,
+# so 100+ patterns over every line of 5,000 job posts is slow. A plain substring test (C speed)
+# rules out almost every pattern first; the regex then only confirms the few candidates.
+NEEDLES: dict[str, tuple[str, ...]] = {}
 for _name, (_cat, _aliases) in CATALOGUE.items():
-    _pattern, _case = _OVERRIDES.get(_name, (_default_pattern(_name, _aliases), False))
+    if _name in _OVERRIDES:
+        _pattern, _case = _OVERRIDES[_name]
+        NEEDLES[_name] = _OVERRIDE_NEEDLES[_name]  # KeyError here: add needles for the override
+    else:
+        _pattern, _case = _default_pattern(_name, _aliases), False
+        # The first word of a term is contiguous in every match (spaces may become hyphens).
+        NEEDLES[_name] = tuple({t.lower().split(" ")[0] for t in _default_terms(_name, _aliases)})
     PATTERNS[_name] = re.compile(_pattern, 0 if _case else re.IGNORECASE)
 
 
 def skills_in(text: str) -> dict[str, re.Match[str]]:
     """Catalogue skills mentioned in `text`, with the first match of each."""
     found: dict[str, re.Match[str]] = {}
+    lower = text.lower()
     for name, pattern in PATTERNS.items():
+        if not any(needle in lower for needle in NEEDLES[name]):
+            continue
         m = pattern.search(text)
         if m:
             found[name] = m
