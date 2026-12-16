@@ -1,5 +1,11 @@
 """GitHub profile -> evidence-backed skills.
 
+Two phases, so nobody waits on the slow part:
+  A. every repository is fetched from GitHub in parallel and read by the rules (seconds);
+     the results are stored and the run turns "enriching", so the app can open right away.
+  B. the LLM reads one repository at a time (a free tier allows about one a minute); each
+     repository's evidence is replaced with rules + LLM as soon as it finishes.
+
 Per repository:
   1. pin the latest commit SHA, list the file tree (2 GitHub API calls)
   2. pick a small, high-signal set of files and download them (raw host, no API cost)
@@ -15,6 +21,7 @@ One failing repository never fails the whole run (same isolation rule as job ing
 
 import logging
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import PurePosixPath
@@ -24,7 +31,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.integrations.github.client import GitHubClient, RepoInfo, permalink
+from app.integrations.github.client import GitHubClient, GitHubEmptyRepo, RepoInfo, permalink
 from app.integrations.llm.base import LLMClient, LLMError
 from app.models.profile import (
     AnalysisRun,
@@ -46,6 +53,8 @@ from app.modules.skill_evidence.catalogue import (
 logger = logging.getLogger(__name__)
 
 EXCERPT_CHARS = 500
+# Parallel downloads per repository (raw.githubusercontent.com; no API quota is spent).
+FILE_WORKERS = 8
 
 # Confidence of a single piece of evidence. Set by code from the *kind* of evidence, never by
 # the model: a dependency line proves less than a test that exercises the technology.
@@ -118,10 +127,11 @@ def collect_files(
     selected = select_files(
         tree, settings.analysis_max_source_files, settings.analysis_max_file_bytes
     )
+    with ThreadPoolExecutor(max_workers=FILE_WORKERS) as pool:
+        texts = list(pool.map(lambda sel: gh.file_text(repo, sha, sel.path), selected))
     files: list[SentFile] = []
     total = 0
-    for sel in selected:
-        text = gh.file_text(repo, sha, sel.path)
+    for sel, text in zip(selected, texts, strict=True):  # selection order: configs first
         if not text or not text.strip():
             continue
         if total + len(text) > settings.analysis_max_total_bytes:
@@ -130,6 +140,38 @@ def collect_files(
         text = redact_secrets(text)
         files.append(SentFile(len(files) + 1, sel.path, sel.kind, text, len(text.splitlines())))
     return files, language_mix(tree)
+
+
+@dataclass
+class Fetched:
+    """One repository as downloaded, before any database work."""
+
+    repo: RepoInfo
+    sha: str = ""
+    files: list[SentFile] = field(default_factory=list)
+    mix: dict[str, int] = field(default_factory=dict)
+    empty: bool = False
+    error: str | None = None
+
+
+def fetch_repo(gh: GitHubClient, repo: RepoInfo) -> Fetched:
+    """Network only (safe to run in a thread): pin the commit and download the files."""
+    try:
+        sha = gh.latest_commit_sha(repo)
+        files, mix = collect_files(gh, repo, sha)
+        return Fetched(repo, sha, files, mix)
+    except GitHubEmptyRepo:
+        return Fetched(repo, empty=True)
+    except Exception as exc:  # noqa: BLE001 - one bad repo must not sink the others
+        logger.exception("repository fetch failed", extra={"repo": repo.full_name})
+        return Fetched(repo, error=f"{type(exc).__name__}: {exc}")
+
+
+def fetch_all(gh: GitHubClient, repos: list[RepoInfo]) -> list[Fetched]:
+    if not repos:
+        return []
+    with ThreadPoolExecutor(max_workers=len(repos)) as pool:
+        return list(pool.map(lambda r: fetch_repo(gh, r), repos))
 
 
 def rule_claims(files: list[SentFile]) -> list[Claim]:
@@ -259,35 +301,22 @@ def store_repo(
     db.flush()
 
 
-def analyse_repo(
-    db: Session,
-    run: AnalysisRun,
-    candidate: Candidate,
-    gh: GitHubClient,
-    llm: LLMClient | None,
-    repo: RepoInfo,
-) -> RepoOutcome:
-    outcome = RepoOutcome(repo.full_name)
-    sha = gh.latest_commit_sha(repo)
-    files, mix = collect_files(gh, repo, sha)
-    outcome.files_sent = len(files)
-    outcome.bytes_sent = sum(len(f.text) for f in files)
-    claims = rule_claims(files)
-    outcome.rule_claims = len(claims)
-    summary = None
-    if llm is not None and files:
-        try:
-            more, summary, (tin, tout) = llm_claims(llm, repo, files, outcome)
-            claims += more
-            outcome.llm_claims = len(more)
-            run.input_tokens += tin
-            run.output_tokens += tout
-        except LLMError as exc:
-            # Keep the deterministic results; mark the repo partial rather than losing everything.
-            outcome.status = "partial"
-            outcome.error = f"{type(exc).__name__}: {exc}"
-    store_repo(db, run, candidate, repo, sha, mix, summary, claims)
-    return outcome
+def _set_stats(run: AnalysisRun, outcomes: list[RepoOutcome]) -> None:
+    run.stats = {"repositories": [dict(o.__dict__) for o in outcomes]}
+
+
+def _final_status(run: AnalysisRun, outcomes: list[RepoOutcome]) -> None:
+    counted = [o for o in outcomes if o.status != "skipped"]  # empty repos don't count
+    ok = [o for o in counted if o.status == "succeeded"]
+    if not counted:
+        run.status, run.error_message = "failed", "no public, non-fork repositories with code"
+    elif len(ok) == len(counted):
+        run.status = "succeeded"
+    elif any(o.status != "failed" for o in counted):
+        run.status = "partial"
+    else:
+        run.status = "failed"
+        run.error_message = counted[0].error
 
 
 def run_analysis(
@@ -308,7 +337,6 @@ def run_analysis(
     run.prompt_version = PROMPT_VERSION if llm else None
     db.commit()
 
-    outcomes: list[RepoOutcome] = []
     try:
         chosen = choose_repos(
             gh, candidate.github_login, repos, max_repos or get_settings().analysis_max_repos
@@ -321,29 +349,65 @@ def run_analysis(
         db.commit()
         return run
 
-    for repo in chosen:
+    # Phase A: all repositories at once from GitHub, then the rules. Seconds, not minutes.
+    outcomes: list[RepoOutcome] = []
+    pending: list[tuple[Fetched, list[Claim], RepoOutcome]] = []
+    for got in fetch_all(gh, chosen):
+        outcome = RepoOutcome(got.repo.full_name)
+        outcomes.append(outcome)
+        if got.empty:
+            outcome.status, outcome.error = "skipped", "empty repository"
+            continue
+        if got.error:
+            outcome.status, outcome.error = "failed", got.error
+            continue
+        outcome.files_sent = len(got.files)
+        outcome.bytes_sent = sum(len(f.text) for f in got.files)
         try:
-            outcome = analyse_repo(db, run, candidate, gh, llm, repo)
+            claims = rule_claims(got.files)
+            outcome.rule_claims = len(claims)
+            store_repo(db, run, candidate, got.repo, got.sha, got.mix, None, claims)
             db.commit()
         except Exception as exc:  # noqa: BLE001 - one bad repo must not sink the others
             db.rollback()
-            logger.exception("repository analysis failed", extra={"repo": repo.full_name})
-            outcome = RepoOutcome(
-                repo.full_name, status="failed", error=f"{type(exc).__name__}: {exc}"
-            )
-        outcomes.append(outcome)
+            logger.exception("repository analysis failed", extra={"repo": got.repo.full_name})
+            outcome.status, outcome.error = "failed", f"{type(exc).__name__}: {exc}"
+            continue
+        if llm is not None and got.files:
+            outcome.status = "running"  # the LLM has yet to read it
+            pending.append((got, claims, outcome))
 
-    ok = [o for o in outcomes if o.status == "succeeded"]
-    if not outcomes:
-        run.status, run.error_message = "failed", "no public, non-fork repositories to analyse"
-    elif len(ok) == len(outcomes):
-        run.status = "succeeded"
-    elif any(o.status != "failed" for o in outcomes):
-        run.status = "partial"
-    else:
-        run.status = "failed"
-        run.error_message = outcomes[0].error
-    run.stats = {"repositories": [o.__dict__ for o in outcomes]}
+    if pending:
+        # The rule results are stored: the app can open while the LLM reads.
+        run.status = "enriching"
+        _set_stats(run, outcomes)
+        db.commit()
+
+    # Phase B: the LLM, one repository at a time (the free tier's per-minute limit).
+    assert llm is not None or not pending
+    for got, claims, outcome in pending:
+        outcome.status = "succeeded"
+        try:
+            more, summary, (tin, tout) = llm_claims(llm, got.repo, got.files, outcome)  # type: ignore[arg-type]
+            outcome.llm_claims = len(more)
+            run.input_tokens += tin
+            run.output_tokens += tout
+            store_repo(db, run, candidate, got.repo, got.sha, got.mix, summary, claims + more)
+        except LLMError as exc:
+            # The rule results are already stored; the repo is partial, not lost.
+            db.rollback()
+            outcome.status = "partial"
+            outcome.error = f"{type(exc).__name__}: {exc}"
+        except Exception as exc:  # noqa: BLE001 - one bad repo must not sink the others
+            db.rollback()
+            logger.exception("LLM pass failed", extra={"repo": got.repo.full_name})
+            outcome.status = "partial"
+            outcome.error = f"{type(exc).__name__}: {exc}"
+        _set_stats(run, outcomes)
+        db.commit()
+
+    _final_status(run, outcomes)
+    _set_stats(run, outcomes)
     run.finished_at = datetime.now(UTC)
     db.commit()
     return run

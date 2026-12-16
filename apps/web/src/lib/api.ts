@@ -179,6 +179,8 @@ export interface Profile {
   repositories: Repository[];
   demonstrated: Skill[];
   detected: Skill[];
+  /** The AI is still reading repositories; skills may still improve. */
+  ai_reading?: boolean;
 }
 
 export interface AnalysisRun {

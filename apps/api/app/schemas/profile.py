@@ -89,3 +89,6 @@ class ProfileOut(BaseModel):
     repositories: list[RepositoryOut]
     demonstrated: list[SkillOut]
     detected: list[SkillOut]
+    ai_reading: bool = Field(
+        default=False, description="The AI is still reading repositories; skills may improve"
+    )

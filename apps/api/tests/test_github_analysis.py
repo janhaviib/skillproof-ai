@@ -2,9 +2,11 @@
 
 import uuid
 from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from typing import Any
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
@@ -27,7 +29,15 @@ from app.modules.developer_intelligence.files import redact_secrets, select_file
 from app.modules.developer_intelligence.manifests import findings_for_file
 from app.modules.skill_evidence.catalogue import canonical_skill
 from app.repositories.profile_repository import get_profile, skill_confidence
-from tests.fake_github import FAKE_KEY, PYPROJECT, SHA, FakeGitHub, FakeLLM, scripted_answer
+from tests.fake_github import (
+    FAKE_KEY,
+    PYPROJECT,
+    SHA,
+    FakeGitHub,
+    FakeLLM,
+    repo_json,
+    scripted_answer,
+)
 
 # ---------- pure functions ----------
 
@@ -304,6 +314,63 @@ def test_one_failing_repo_does_not_sink_the_run_and_forks_are_skipped(db: Sessio
     assert statuses == {"octo/todo-api": "succeeded", "octo/broken": "failed"}
     assert run.status == "partial"
     assert not any("forked-lib" in u for u in fake.requests)
+
+
+def test_rule_results_are_stored_before_the_llm_reads(db: Session) -> None:
+    """The app can open on the rule results while the slow LLM pass is still running."""
+    seen: dict[str, Any] = {}
+
+    def answer(prompt: str) -> dict[str, Any]:
+        run = db.scalars(select(AnalysisRun).order_by(AnalysisRun.created_at.desc())).first()
+        profile = get_profile(db, "octo")
+        assert run is not None and profile is not None
+        seen["status"] = run.status
+        seen["detected"] = {s.name for s in profile.detected}
+        seen["ai_reading"] = profile.ai_reading
+        return scripted_answer(prompt)
+
+    with FakeGitHub().client() as http:
+        run = run_analysis(db, _start(db), GitHubClient(http), FakeLLM(answer), ["octo/todo-api"])
+    assert seen["status"] == "enriching" and seen["ai_reading"] is True
+    assert "FastAPI" in seen["detected"]  # already there from the rules
+    assert run.status == "succeeded"
+    profile = get_profile(db, "octo")
+    assert profile is not None and profile.ai_reading is False
+    assert any(s.name == "FastAPI" for s in profile.demonstrated)  # the LLM's upgrade landed
+
+
+def test_a_cut_off_enriching_run_stops_counting_as_reading(db: Session) -> None:
+    run = db.get(AnalysisRun, _start(db))
+    assert run is not None
+    run.status = "enriching"
+    run.created_at = datetime.now(UTC) - timedelta(hours=1)  # e.g. the server restarted
+    with FakeGitHub().client() as http:  # gives the candidate a profile to read
+        run_analysis(db, _start(db), GitHubClient(http), None, ["octo/todo-api"])
+    db.delete(db.scalars(select(AnalysisRun).order_by(AnalysisRun.created_at.desc())).first())
+    db.commit()
+    profile = get_profile(db, "octo")
+    assert profile is not None and profile.ai_reading is False
+
+
+def test_empty_repositories_are_skipped_not_failed(db: Session) -> None:
+    fake = FakeGitHub()
+    base = fake.handler
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        if url == "https://api.github.com/repos/octo/empty":
+            return httpx.Response(200, json={**repo_json("empty", 4)})
+        if url.startswith("https://api.github.com/repos/octo/empty/commits/"):
+            return httpx.Response(409, json={"message": "Git Repository is empty."})
+        return base(request)
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as http:
+        run = run_analysis(
+            db, _start(db), GitHubClient(http), None, ["octo/todo-api", "octo/empty"]
+        )
+    statuses = {r["full_name"]: r["status"] for r in run.stats["repositories"]}
+    assert statuses == {"octo/todo-api": "succeeded", "octo/empty": "skipped"}
+    assert run.status == "succeeded"
 
 
 def test_unknown_user_or_repo_fails_cleanly(db: Session) -> None:

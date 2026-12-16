@@ -437,3 +437,20 @@ theme or search jobs. Colour still carries one meaning each: green = proven, amb
 learning, red = blocked.
 **Kept:** every API call, every route and every label the end-to-end tests rely on; no
 backend change.
+
+## D33. Open the app on the rule results; let the AI finish in the background
+
+**Found:** a live analysis of 4 repositories took 233 s. Groq's free tier allows 8,000
+tokens per minute on every model, so the AI reads about one repository a minute, and failed
+AI answers were retried after another rate-limit wait. One empty repository counted as a
+failure.
+**Choice:** two phases. (A) Every repository is fetched from GitHub in parallel (and each
+repository's files in parallel) and read by the rules; the results are stored and the run
+becomes `enriching`, so the reading screen opens the app within seconds. (B) The AI reads one
+repository at a time and replaces that repository's evidence with rules + AI as soon as it
+finishes. `GET /profiles/{login}/skills` reports `ai_reading`, and the web app polls while it
+is true, shows a note on the Overview and rescores matches as skills are upgraded. A run left
+`enriching` for over 20 minutes (say, after a restart) no longer counts as reading. Empty
+repositories (GitHub 409) are `skipped`, not failed.
+**Trade-off:** for a minute or two, matches use detected skills only and then improve. The
+total AI time is unchanged; only the waiting moved off the user's screen.

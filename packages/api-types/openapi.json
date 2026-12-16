@@ -1456,6 +1456,12 @@
       },
       "ProfileOut": {
         "properties": {
+          "ai_reading": {
+            "default": false,
+            "description": "The AI is still reading repositories; skills may improve",
+            "title": "Ai Reading",
+            "type": "boolean"
+          },
           "demonstrated": {
             "items": {
               "$ref": "#/components/schemas/SkillOut"

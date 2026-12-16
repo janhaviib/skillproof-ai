@@ -29,7 +29,8 @@ export function Overview() {
 
   const demonstrated = profile.data?.demonstrated ?? [];
   const detected = profile.data?.detected ?? [];
-  const rulesOnly = profile.data && demonstrated.length === 0 && detected.length > 0;
+  const aiReading = profile.data?.ai_reading ?? false;
+  const rulesOnly = profile.data && !aiReading && demonstrated.length === 0 && detected.length > 0;
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-10 lg:px-10 lg:py-14">
@@ -63,6 +64,19 @@ export function Overview() {
         </div>
         <Segmented label="Target level" value={level} options={[...LEVEL_OPTIONS]} onChange={setLevel} />
       </header>
+
+      {aiReading && (
+        <div className="rise mt-8 flex items-center gap-3 rounded-lg border border-rule bg-surface px-3.5 py-3.5" role="status">
+          <span className="relative flex size-2.5 shrink-0">
+            <span className="absolute inline-flex size-full animate-ping rounded-full bg-chart-1 opacity-60" />
+            <span className="relative inline-flex size-2.5 rounded-full bg-chart-1" />
+          </span>
+          <p className="text-sm text-ink-2">
+            <span className="font-medium text-ink">The AI is still reading your code.</span> Skills turn from detected to
+            proven as each repository finishes, and your matches update on their own. About a minute per repository.
+          </p>
+        </div>
+      )}
 
       {rulesOnly && (
         <div className="rise mt-8 flex flex-wrap items-center justify-between gap-4 rounded-lg border border-brass/30 bg-brass-soft/50 px-3.5 py-4">

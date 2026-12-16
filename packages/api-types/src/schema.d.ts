@@ -878,6 +878,12 @@ export interface components {
         };
         /** ProfileOut */
         ProfileOut: {
+            /**
+             * Ai Reading
+             * @description The AI is still reading repositories; skills may improve
+             * @default false
+             */
+            ai_reading: boolean;
             /** Demonstrated */
             demonstrated: components["schemas"]["SkillOut"][];
             /** Detected */

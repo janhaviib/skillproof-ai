@@ -7,7 +7,9 @@ import { ScanAnimation } from "../components/ScanAnimation";
 import { Button, cx, ErrorNote } from "../components/ui";
 import { api } from "../lib/api";
 
-const DONE = new Set(["succeeded", "partial", "failed"]);
+const DONE = new Set(["succeeded", "partial", "failed", "enriching"]);
+// "enriching": the rule results are stored and the AI keeps reading in the background.
+const READY = new Set(["succeeded", "partial", "enriching"]);
 
 const STAGES = [
   { after: 0, text: "Finding your public repositories" },
@@ -30,7 +32,7 @@ export function Analyzing() {
   });
 
   const status = run.data?.status;
-  const finished = status === "succeeded" || status === "partial";
+  const finished = !!status && READY.has(status);
 
   useEffect(() => {
     if (status && DONE.has(status)) return;
@@ -41,9 +43,9 @@ export function Analyzing() {
   useEffect(() => {
     if (!finished || !run.data) return;
     client.invalidateQueries();
-    const t = setTimeout(() => navigate("/app"), 900);
+    const t = setTimeout(() => navigate("/app"), status === "enriching" ? 1800 : 900);
     return () => clearTimeout(t);
-  }, [finished, run.data, client, navigate]);
+  }, [finished, run.data, client, navigate, status]);
 
   const stage = [...STAGES].reverse().find((s) => seconds >= s.after)!;
   const repos = run.data?.stats.repositories ?? [];
@@ -78,7 +80,11 @@ export function Analyzing() {
             ) : (
               <>
                 <p className="mt-4 text-lg text-ink-2" aria-live="polite">
-                  {finished ? "Every skill below is tied to a file and line range." : `${stage.text}…`}
+                  {status === "enriching"
+                    ? "Your skills are in. The AI keeps reading in the background and upgrades them as it goes."
+                    : finished
+                      ? "Every skill below is tied to a file and line range."
+                      : `${stage.text}…`}
                 </p>
                 <div className="mt-10 h-px w-full overflow-hidden bg-rule">
                   <div

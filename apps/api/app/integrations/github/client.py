@@ -32,6 +32,10 @@ class GitHubRateLimited(GitHubError):
     pass
 
 
+class GitHubEmptyRepo(GitHubError):
+    """The repository has no commits yet (GitHub answers 409)."""
+
+
 @dataclass
 class RepoInfo:
     github_id: int
@@ -91,6 +95,8 @@ class GitHubClient:
         resp = self.client.get(url, params=params, headers=headers)
         if resp.status_code == 404:
             raise GitHubNotFound(f"not found: {url}")
+        if resp.status_code == 409:
+            raise GitHubEmptyRepo(f"empty repository: {url}")
         if resp.status_code in (403, 429) and resp.headers.get("x-ratelimit-remaining") == "0":
             raise GitHubRateLimited(
                 "GitHub API rate limit reached; set GITHUB_TOKEN to raise it from 60 to 5,000/hour"

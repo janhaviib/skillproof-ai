@@ -64,7 +64,7 @@ class AnalysisRun(Base):
     )
     status: Mapped[str] = mapped_column(
         String(16), default="pending"
-    )  # pending|running|succeeded|partial|failed
+    )  # pending|running|enriching|succeeded|partial|failed
     use_llm: Mapped[bool] = mapped_column(default=True)
     llm_model: Mapped[str | None] = mapped_column(String(64))
     prompt_version: Mapped[str | None] = mapped_column(String(32))

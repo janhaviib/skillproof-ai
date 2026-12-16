@@ -1,14 +1,39 @@
 """Read side of candidate profiles: one row per skill, with its best evidence."""
 
 from collections import defaultdict
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models.profile import Candidate, Repository, RepositoryEvidence, Skill, SkillEvidence
+from app.models.profile import (
+    AnalysisRun,
+    Candidate,
+    Repository,
+    RepositoryEvidence,
+    Skill,
+    SkillEvidence,
+)
 from app.schemas.profile import EvidenceOut, ProfileOut, RepositoryOut, SkillOut
 
 MAX_EVIDENCE_PER_SKILL = 5
+# A run still "enriching" after this long was cut off (say, the server restarted).
+ENRICHING_STALE_AFTER = timedelta(minutes=20)
+
+
+def ai_still_reading(db: Session, candidate: Candidate) -> bool:
+    """True while the latest analysis has stored the rule results and the LLM is reading."""
+    latest = db.scalars(
+        select(AnalysisRun)
+        .where(AnalysisRun.candidate_id == candidate.id)
+        .order_by(AnalysisRun.created_at.desc())
+        .limit(1)
+    ).first()
+    return (
+        latest is not None
+        and latest.status == "enriching"
+        and datetime.now(UTC) - latest.created_at < ENRICHING_STALE_AFTER
+    )
 
 
 def skill_confidence(evidence_confidences: list[float], repo_count: int) -> float:
@@ -83,4 +108,5 @@ def get_profile(db: Session, login: str) -> ProfileOut | None:
         ],  # fmt: skip
         demonstrated=[s for s in skills if s.status == "demonstrated"],
         detected=[s for s in skills if s.status == "detected"],
+        ai_reading=ai_still_reading(db, candidate),
     )

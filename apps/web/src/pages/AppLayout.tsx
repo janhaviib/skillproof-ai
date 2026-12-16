@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BookOpenCheck,
   Compass,
@@ -11,7 +11,7 @@ import {
   Search,
   Send,
 } from "lucide-react";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router";
 import { Avatar, ThemeToggle, Wordmark } from "../components/Brand";
 import { CommandMenu, openCommandMenu } from "../components/CommandMenu";
@@ -32,7 +32,27 @@ const NAV = [
 ];
 
 export function useProfile(login: string) {
-  return useQuery({ queryKey: ["profile", login], queryFn: () => api.profile(login), staleTime: 60_000 });
+  return useQuery({
+    queryKey: ["profile", login],
+    queryFn: () => api.profile(login),
+    staleTime: 60_000,
+    // While the AI is still reading repositories, check back for upgraded skills.
+    refetchInterval: (q) => (q.state.data?.ai_reading ? 12_000 : false),
+  });
+}
+
+/** Each time the profile refreshes while (or just after) the AI reads, rescore everything. */
+function AiReadingWatcher({ login }: { login: string }) {
+  const client = useQueryClient();
+  const profile = useProfile(login);
+  const [wasReading, setWasReading] = useState(false);
+  const reading = profile.data?.ai_reading ?? false;
+  const updated = profile.dataUpdatedAt;
+  useEffect(() => {
+    if (reading || wasReading) client.invalidateQueries({ predicate: (q) => q.queryKey[0] !== "profile" });
+    setWasReading(reading);
+  }, [updated]); // runs once per refresh of the profile
+  return null;
 }
 
 export function AppLayout() {
@@ -84,6 +104,7 @@ function Shell({ login }: { login: string | null }) {
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[232px_1fr]">
       <CommandMenu />
+      {login && <AiReadingWatcher login={login} />}
       <aside className="sticky top-0 hidden h-dvh flex-col border-r border-rule bg-paper px-3 py-4 lg:flex">
         <div className="flex items-center justify-between px-2">
           <Wordmark to="/app" />
