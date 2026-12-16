@@ -15,6 +15,7 @@ from sqlalchemy import func, select
 from app.core.logging import configure_logging
 from app.db.errors import friendly_db_errors
 from app.db.session import SessionLocal
+from app.integrations.llm.base import LLMError
 from app.integrations.llm.factory import get_llm
 from app.models.job import Job
 from app.modules.job_intelligence.skills import extract_pending, extract_sample_with_llm
@@ -42,7 +43,11 @@ def main() -> None:
             if args.country:
                 stmt = stmt.where(func.lower(Job.country) == args.country.lower())
             ids = list(db.scalars(stmt.order_by(func.random()).limit(args.limit)))
-            totals = extract_sample_with_llm(db, get_llm(), ids)
+            try:
+                llm = get_llm()
+            except LLMError as exc:
+                raise SystemExit(f"LLM unavailable: {exc}") from None
+            totals = extract_sample_with_llm(db, llm, ids)
             print(json.dumps(totals, indent=2))
 
 

@@ -4,7 +4,8 @@ Usage:
     uv run python -m app.agent_cli janhaviib                    # new conversation
     uv run python -m app.agent_cli janhaviib --conversation ID  # continue one
 
-Needs Claude credentials: run `ant auth login` once, or set ANTHROPIC_API_KEY in .env.
+Needs an LLM: by default Groq's free tier (LLM_API_KEY in .env, free key at
+https://console.groq.com/keys), or LLM_PROVIDER=ollama, or LLM_PROVIDER=anthropic.
 The profile must be analysed first (app.analyze_cli). Type 'quit' or press Ctrl+C to stop.
 """
 
@@ -32,7 +33,10 @@ def main() -> None:
     args = parser.parse_args()
     configure_logging("WARNING")  # keep the chat readable
 
-    model = get_chat_model()
+    try:
+        model = get_chat_model()
+    except LLMError as exc:
+        raise SystemExit(f"Can't start the agent: {exc}") from None
     embedder = get_embedder()
     with SessionLocal() as db:
         candidate = db.scalar(select(Candidate).where(Candidate.github_login == args.login.lower()))

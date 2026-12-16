@@ -4,6 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
+from pydantic import AliasChoices, Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -45,20 +46,53 @@ class Settings(BaseSettings):
     analysis_max_file_bytes: int = 40_000
     analysis_max_total_bytes: int = 150_000  # per repository: caps LLM cost
 
-    # LLM (Day 3). Provider-neutral interface; "anthropic" is the implemented provider.
-    llm_provider: str = "anthropic"
-    llm_model: str = "claude-opus-5-5"
+    # LLM. Provider-neutral interface with two implementations:
+    # - "groq" (default, free: no card, ~1,000 requests/day) and "ollama" (free, runs on your
+    #   own computer) through one OpenAI-compatible adapter;
+    # - "anthropic" (Claude, paid) through the official SDK.
+    # Leave the model/URL empty to get the provider's default (PROVIDER_DEFAULTS).
+    llm_provider: Literal["groq", "ollama", "openai_compatible", "anthropic"] = "groq"
+    llm_model: str = ""
+    llm_base_url: str = ""
+    # Key for OpenAI-compatible providers (Groq). GROQ_API_KEY works too. Never commit it.
+    llm_api_key: str = Field(
+        default="", validation_alias=AliasChoices("llm_api_key", "groq_api_key")
+    )
     # Extraction is a focused task, so effort starts low; raise it only if evals show gains.
     llm_effort: Literal["low", "medium", "high", "xhigh", "max"] = "low"
     llm_max_tokens: int = 16000
 
     # Career agent (Day 5). Multi-step tool use benefits from more thinking than extraction.
-    agent_model: str = "claude-opus-5-5"
+    agent_model: str = ""  # empty: same as llm_model
     agent_effort: Literal["low", "medium", "high", "xhigh", "max"] = "medium"
     agent_max_tokens: int = 16000
     # Model calls per user message. A safety bound on cost, far above what a normal question
     # needs (2-5); when reached, the agent is told to answer with what it already has.
     agent_max_steps: int = 10
+
+    @model_validator(mode="after")
+    def _provider_defaults(self) -> "Settings":
+        base_url, model = PROVIDER_DEFAULTS[self.llm_provider]
+        self.llm_base_url = self.llm_base_url or base_url
+        self.llm_model = self.llm_model or model
+        self.agent_model = self.agent_model or self.llm_model
+        if self.llm_provider in FREE_TIER_PROVIDERS and "analysis_max_total_bytes" not in (
+            self.model_fields_set
+        ):
+            # Groq's free tier allows 8,000 tokens per minute and counts a whole request at
+            # once, so the code sent per repository must fit well inside that (~4,500 tokens).
+            self.analysis_max_total_bytes = 16_000
+        return self
+
+
+# provider -> (base URL, default model)
+PROVIDER_DEFAULTS: dict[str, tuple[str, str]] = {
+    "groq": ("https://api.groq.com/openai/v1", "openai/gpt-oss-120b"),
+    "ollama": ("http://localhost:11434/v1", "qwen3:4b"),
+    "openai_compatible": ("", ""),
+    "anthropic": ("", "claude-opus-5-5"),
+}
+FREE_TIER_PROVIDERS = {"groq"}
 
 
 @lru_cache

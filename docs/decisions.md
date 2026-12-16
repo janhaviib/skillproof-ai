@@ -242,3 +242,29 @@ runtime. The unverified-citation rate becomes an eval metric on Day 6. Memory th
 makes every write visible in the tool-call log and easy to delete (`DELETE /agent/memories`).
 **Trade-off:** the check proves a cited job exists in the conversation, not that the sentence
 about it is right; that needs an LLM judge or labelled answers (Day 6).
+
+
+## D22. Free by default: Groq or Ollama, Claude optional (Day 5)
+
+**Choice:** the default LLM provider is Groq's free tier (`openai/gpt-oss-120b`, no card).
+Ollama (a model on your own computer) and any OpenAI-compatible server work through the same
+adapter (`integrations/llm/openai_compat.py`, plain httpx). Claude stays available with
+`LLM_PROVIDER=anthropic`.
+**Why:** the app should be usable by students, who are its users, at no cost. Search,
+matching and skill gaps never needed an LLM. The two LLM features were already behind a
+provider-neutral interface, so this is one new class per interface and no change to the
+pipeline, the agent loop or the stored conversation format (thinking blocks, Claude-only,
+are simply not sent to other providers).
+**Free-tier constraints, handled in code:**
+- Groq counts each whole request against 8,000 tokens per minute, so the code sent per
+  repository drops from 150 KB to 16 KB on Groq (`ANALYSIS_MAX_TOTAL_BYTES` overrides), and
+  output is capped at 4,096 tokens.
+- A 429 waits as long as the server asks (Retry-After or Groq's reset headers) and retries.
+- Servers without `json_schema` output (found on llama-cpp-python; older Ollama) fall back to
+  `json_object` with the schema in the prompt. Pydantic validates either way.
+- Found by running the agent against a real local server: null assistant content next to tool
+  calls is rejected by some servers (we send ""), some report bad requests as HTTP 500 (not
+  retried), and some end a tool call with `finish_reason: stop` (treated as tool use).
+**Trade-off:** a smaller open model makes more mistakes than Claude in code reading and tool
+choice. The citation check (D21) catches made-up IDs whichever model answers, and Day 6's
+evals will measure the difference instead of assuming it.

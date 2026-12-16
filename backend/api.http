@@ -52,7 +52,7 @@ GET {{base}}/profiles/janhaviib/matches?level=entry&query=backend%20APIs&limit=1
 ### Which skills would raise my scores the most?
 GET {{base}}/profiles/janhaviib/skill-gaps?level=entry&top=30
 
-### --- Day 5: career agent (needs `ant auth login` or ANTHROPIC_API_KEY) ---
+### --- Day 5: career agent (needs LLM_API_KEY in .env: free Groq key, see .env.example) ---
 ### Start a conversation (returns conversation_id and what the agent remembers)
 POST {{base}}/agent/conversations
 Content-Type: application/json

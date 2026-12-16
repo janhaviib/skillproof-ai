@@ -26,7 +26,7 @@ to real, current jobs with **ranking you can inspect** ("matched because…, mis
   never `.env`, keys, vendored or generated code). Secrets are redacted before anything is
   stored or sent to the LLM.
   - *Rules* read manifests and configs: a dependency line makes a skill **detected**.
-  - *Claude* (structured output against a JSON schema) reads the code and cites
+  - *An LLM* (structured output against a JSON schema) reads the code and cites
     `file id + line range` for each skill. **Every citation is checked by code**: the file
     must be one we sent, the lines must exist and not be blank. Bad citations are dropped
     and counted; a skill with no surviving evidence is not reported. A **demonstrated**
@@ -37,7 +37,7 @@ to real, current jobs with **ranking you can inspect** ("matched because…, mis
   posting's sections ("Requirements", "Nice to have", "Benefits"), skip company blurbs and the
   company's own product, and keep the sentence each skill came from. About 17,300 skills
   across 5,300 jobs in under a minute; re-extracted only when a job changes. An optional
-  Claude pass adds skills the rules miss, kept only if its quote appears word for word.
+  LLM pass adds skills the rules miss, kept only if its quote appears word for word.
 - **Matching with a visible score:** `score = 100 × (0.55 skills + 0.20 semantic + 0.15 level
   + 0.10 freshness)`. Every match lists the components, the skills you have (with a link to
   the code that shows each one and the job's own words asking for it), what's missing, and
@@ -46,7 +46,7 @@ to real, current jobs with **ranking you can inspect** ("matched because…, mis
   than the level allows are filtered out; near-duplicate postings are folded together.
 - **Skill gaps:** for each skill your best matches ask for, the average score gain if you
   demonstrated it, split into *learn* (missing) and *strengthen* (only detected or implied).
-- **Career agent:** a Claude tool-calling loop over six tools (`get_profile`, `search_jobs`,
+- **Career agent:** a tool-calling loop over six tools (`get_profile`, `search_jobs`,
   `match_jobs`, `get_job`, `skill_gaps`, `remember`), written by hand on the Messages API.
   - *Grounded:* it cites `[job:<id>]` and `[evidence:<id>]`, and code checks every cited ID
     against the IDs that tools returned in the conversation; unbacked citations are flagged.
@@ -63,7 +63,7 @@ to real, current jobs with **ranking you can inspect** ("matched because…, mis
   `GET /analysis/{id}`, `GET /profiles/{login}/skills`, `GET /profiles/{login}/matches`,
   `GET /profiles/{login}/skill-gaps`, `POST /agent/conversations`,
   `POST /agent/conversations/{id}/messages`, health and readiness checks.
-- **Quality:** 162 tests (parsers tested on real API responses; ingestion, embeddings and search
+- **Quality:** 175 tests (parsers tested on real API responses; ingestion, embeddings and search
   tested on a real Postgres + pgvector), ruff, mypy, and CI on every push.
 - **Honest notes:** what search still gets wrong, and why, is in
   [docs/search-quality-notes.md](docs/search-quality-notes.md).
@@ -81,7 +81,7 @@ query ─▶ ┬─ full-text search (filters) ─ top 50 ─┐
          └─ embed query ─▶ vector search (filters) ─ top 50 ─┴─▶ RRF merge ─▶ results + score breakdown
 
 username ─▶ repos ─▶ pin commit SHA ─▶ pick files ─▶ redact secrets ─┬─ manifest rules ──────────┐
-                                                                    └─ Claude, cites file+lines ─┴─▶ verify citations
+                                                                    └─ LLM, cites file+lines ────┴─▶ verify citations
                                                                          ─▶ evidence (permalink) + skill + confidence
 ```
 
@@ -91,7 +91,7 @@ username ─▶ repos ─▶ pin commit SHA ─▶ pick files ─▶ redact secr
 | DB | PostgreSQL 18 + pgvector (SQLAlchemy 2, Alembic migrations) |
 | Embeddings | `BAAI/bge-small-en-v1.5` via fastembed (ONNX, no PyTorch) |
 | Search | Postgres full-text (GIN) + pgvector (HNSW) + Reciprocal Rank Fusion |
-| LLM | Claude (`claude-opus-5-5`) via the `anthropic` SDK, behind a provider-neutral interface |
+| LLM | Provider-neutral interface. **Free by default:** Groq (`openai/gpt-oss-120b`) or Ollama (local) through one OpenAI-compatible adapter. Optional: Claude (`claude-opus-5-5`) via the `anthropic` SDK |
 | Packaging | uv (`pyproject.toml` + `uv.lock`) |
 | Quality | pytest, ruff, mypy, GitHub Actions |
 
@@ -126,8 +126,9 @@ Invoke-RestMethod -Method Post http://localhost:8000/api/v1/jobs/search `
 
 More example requests: `backend/api.http` (VS Code REST Client).
 
-Talk to the career agent (needs a Claude sign-in: `ant auth login` once, or
-`ANTHROPIC_API_KEY` in `.env`; the profile must be analysed first):
+Talk to the career agent. It needs an LLM, and the default is free: create a key at
+<https://console.groq.com/keys> (no card) and put `LLM_API_KEY=...` in `.env`. Or run a model
+on your own computer with Ollama, or use Claude; see `.env.example`. Analyse the profile first:
 
 ```powershell
 uv run python -m app.analyze_cli janhaviib    # build the skill profile (once)
@@ -157,7 +158,7 @@ backend/
     repositories/              database queries
     integrations/job_sources/  Greenhouse and Lever API clients
     integrations/github/       read-only GitHub client (2 API calls per repo)
-    integrations/llm/          provider-neutral LLM interface + Claude implementation
+    integrations/llm/          provider-neutral LLM interface: Groq/Ollama (OpenAI-compatible), Claude
     modules/job_intelligence/  normalization, ingestion, embedding pipeline
     modules/developer_intelligence/  file selection, manifest rules, LLM extraction, analysis
     modules/skill_evidence/    skill catalogue, implications, finding skills in job text

@@ -224,7 +224,7 @@ class CareerTools:
         }
 
     def _tool_search_jobs(
-        self, query: str, country: str | None, work_mode: str | None, limit: int
+        self, query: str, country: str | None = None, work_mode: str | None = None, limit: int = 8
     ) -> dict[str, Any]:
         if not query.strip():
             raise ToolInputError("query is empty")
@@ -258,7 +258,11 @@ class CareerTools:
         }
 
     def _tool_match_jobs(
-        self, level: str, query: str | None, country: str | None, limit: int
+        self,
+        level: str = "intern",
+        query: str | None = None,
+        country: str | None = None,
+        limit: int = 5,
     ) -> dict[str, Any]:
         if level not in LEVELS:
             raise ToolInputError(f"level must be one of {LEVELS}")
@@ -317,7 +321,9 @@ class CareerTools:
             "description": description,
         }  # fmt: skip
 
-    def _tool_skill_gaps(self, level: str, country: str | None, limit: int) -> dict[str, Any]:
+    def _tool_skill_gaps(
+        self, level: str = "intern", country: str | None = None, limit: int = 5
+    ) -> dict[str, Any]:
         if level not in LEVELS:
             raise ToolInputError(f"level must be one of {LEVELS}")
         candidate = self._held()

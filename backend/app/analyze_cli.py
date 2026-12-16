@@ -17,6 +17,7 @@ from app.core.logging import configure_logging
 from app.db.errors import friendly_db_errors
 from app.db.session import SessionLocal
 from app.integrations.github.client import GitHubClient
+from app.integrations.llm.base import LLMError
 from app.integrations.llm.factory import get_llm
 from app.models.profile import AnalysisRun
 from app.modules.developer_intelligence.analyze import get_or_create_candidate, run_analysis
@@ -37,7 +38,12 @@ def main() -> None:
     args = parser.parse_args()
 
     settings = get_settings()
-    llm = None if args.no_llm else get_llm()
+    llm = None
+    if not args.no_llm:
+        try:
+            llm = get_llm()
+        except LLMError as exc:
+            print(f"LLM unavailable, analysing with rules only: {exc}\n")
     with (
         httpx.Client(timeout=settings.http_timeout_seconds, follow_redirects=True) as http,
         SessionLocal() as db,

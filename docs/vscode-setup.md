@@ -132,6 +132,8 @@ installed. The configurations live in `.vscode/launch.json`.
 | Terminal full of `GET /metrics 404` | Some other program on your laptop is polling port 8000 for metrics (often a monitoring tool or extension). Harmless; ignore it, or run the API on another port and change `@base` in `api.http` |
 | `docker compose up` fails | Is Docker Desktop running? Check for "Engine running". |
 | Port 5432 already in use | Another Postgres is installed. Stop it in Services, or use port 5433 (next row) |
+| `no Groq API key` / agent answers 503 | Create a free key at <https://console.groq.com/keys> (no card) and put `LLM_API_KEY=...` in the repo-root `.env`. No account at all: `LLM_PROVIDER=ollama` (see `.env.example`) |
+| `LLM rate-limited or busy, waiting` | Normal on Groq's free tier (8,000 tokens per minute). It waits and continues on its own; a long agent answer may take a minute |
 | `password authentication failed for user "skillproof"` | The Postgres on port 5432 isn't the project's Docker one (often a PostgreSQL installed on Windows), or the Docker volume has an old password. Check who owns the port: `Get-NetTCPConnection -LocalPort 5432 -State Listen` then `Get-Process -Id <OwningProcess>`. If it's `postgres`, set `POSTGRES_PORT=5433` in the repo-root `.env`, change both URLs to `localhost:5433`, and run `docker compose up -d`. If it's Docker, reset the volume: `docker compose down -v` then `docker compose up -d` (deletes local data) |
 | Tests fail with "connection refused" | `docker compose up -d` first |
 | `uv` not found | Close and reopen the terminal after installing |

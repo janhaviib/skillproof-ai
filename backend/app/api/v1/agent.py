@@ -41,8 +41,11 @@ router = APIRouter(prefix="/agent", tags=["agent"])
 
 
 def chat_model_dependency() -> ChatModel:
-    """Overridable in tests."""
-    return get_chat_model()
+    """Overridable in tests. 503 with the reason when no model is configured (e.g. no key)."""
+    try:
+        return get_chat_model()
+    except LLMError as exc:
+        raise HTTPException(503, str(exc)) from exc
 
 
 def _candidate(db: Session, login: str) -> Candidate:
