@@ -220,7 +220,7 @@ function EmptyState({ onPick }: { onPick: (q: string) => void }) {
           <li key={s}>
             <button
               onClick={() => onPick(s)}
-              className="h-full w-full rounded-xl border border-rule bg-surface px-4 py-3.5 text-left text-[15px] text-ink-2 transition-colors hover:border-ink-3 hover:text-ink"
+              className="h-full w-full sticker-sm rounded-2xl bg-surface px-4 py-3.5 text-left text-[15px] text-ink-2 transition-colors hover:border-ink-3 hover:text-ink"
             >
               {s}
             </button>
@@ -444,7 +444,7 @@ function Composer({ value, onChange, onSend, busy }: { value: string; onChange: 
     <div className="sticky bottom-0 bg-gradient-to-t from-paper via-paper to-paper/0 pt-6 pb-6">
       <form
         onSubmit={submit}
-        className="flex items-end gap-2 rounded-2xl border border-rule-strong bg-surface p-2 pl-4 shadow-[0_8px_30px_-12px_rgb(0_0_0/0.15)] transition-colors focus-within:border-ink"
+        className="flex items-end gap-2 sticker rounded-3xl bg-surface p-2 pl-4 shadow-[0_8px_30px_-12px_rgb(0_0_0/0.15)] transition-colors focus-within:border-ink"
       >
         <textarea
           ref={ref}

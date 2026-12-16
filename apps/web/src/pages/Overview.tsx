@@ -77,7 +77,7 @@ export function Overview() {
       )}
 
       <div className="mt-10 grid gap-8 lg:grid-cols-[1.6fr_1fr] lg:items-start">
-        <section className="rise overflow-hidden rounded-2xl border border-rule bg-surface [animation-delay:60ms]">
+        <section className="rise overflow-hidden sticker rounded-3xl bg-surface [animation-delay:60ms]">
           <div className="flex items-center justify-between border-b border-rule px-5 py-4">
             <h2 className="font-display text-2xl text-ink">Best matches</h2>
             <Link to="/app/matches" className="inline-flex items-center gap-1 text-sm text-ink-2 hover:text-ink">
@@ -103,7 +103,7 @@ export function Overview() {
         </section>
 
         <div className="space-y-8">
-          <section className="rise rounded-2xl border border-rule bg-surface [animation-delay:120ms]">
+          <section className="rise sticker rounded-3xl bg-surface [animation-delay:120ms]">
             <div className="flex items-center justify-between border-b border-rule px-5 py-4">
               <h2 className="font-display text-2xl text-ink">Learn next</h2>
               <Link to="/app/learn" className="inline-flex items-center gap-1 text-sm text-ink-2 hover:text-ink">

@@ -6,16 +6,24 @@ export function MatchRow({ match, rank, onOpen, compact }: { match: JobMatch; ra
   const { job } = match;
   const meta = [...where(job), ago(job.posted_at)].filter(Boolean);
   const proven = match.matched.filter((m) => m.your_status === "demonstrated").length;
+  const shown = match.matched.filter((m) => m.your_status === "described").length;
   return (
     <li>
       <button
         onClick={onOpen}
         className={cx(
-          "group grid w-full grid-cols-[2rem_1fr_auto] items-center gap-4 text-left transition-colors hover:bg-sunken/60 sm:grid-cols-[2.5rem_1fr_9rem]",
+          "group grid w-full grid-cols-[2rem_1fr_auto] items-center gap-4 text-left transition-colors hover:bg-brass-soft/40 sm:grid-cols-[2.5rem_1fr_9rem]",
           compact ? "px-4 py-3.5" : "px-5 py-4",
         )}
       >
-        <span className="font-display text-xl text-ink-3 tabular">{rank}</span>
+        <span
+          className={cx(
+            "grid size-8 place-items-center rounded-full border-2 border-rule-strong font-display text-sm tabular",
+            rank === 1 ? "bg-sun text-[#17121f]" : rank <= 3 ? "bg-lilac-soft text-ink" : "bg-surface text-ink-2",
+          )}
+        >
+          {rank}
+        </span>
         <span className="min-w-0">
           <span className="block truncate text-[15px] font-medium text-ink group-hover:underline group-hover:decoration-rule-strong group-hover:underline-offset-4">
             {job.title}
@@ -28,7 +36,8 @@ export function MatchRow({ match, rank, onOpen, compact }: { match: JobMatch; ra
             <span className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-2">
               <span className="inline-flex items-center gap-1.5">
                 <StatusDot state={proven > 0 ? "demonstrated" : "detected"} />
-                {match.matched.length} of your skills{proven > 0 && <span className="text-ink-3"> · {proven} proven</span>}
+                {match.matched.length} of your skills{proven > 0 && <span className="text-ink-3"> · {proven} proven in code</span>}
+                {shown > 0 && <span className="text-ink-3"> · {shown} in your bullets</span>}
               </span>
               {match.missing_required.length > 0 && (
                 <span className="inline-flex items-center gap-1.5">
@@ -40,7 +49,7 @@ export function MatchRow({ match, rank, onOpen, compact }: { match: JobMatch; ra
           )}
         </span>
         <span className="flex flex-col items-end gap-2">
-          <span className="font-display text-[1.9rem] leading-none text-ink tabular">{Math.round(match.score)}</span>
+          <span className="font-display text-[2.1rem] leading-none text-ink tabular">{Math.round(match.score)}</span>
           <ScoreBar breakdown={match.breakdown} className="hidden w-full sm:block" />
         </span>
       </button>

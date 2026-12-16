@@ -11,9 +11,9 @@ export function cx(...parts: (string | false | null | undefined)[]) {
 type Variant = "primary" | "secondary" | "ghost";
 
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-ink text-paper hover:bg-ink/88 active:bg-ink/80",
-  secondary: "border border-rule-strong bg-surface text-ink hover:border-ink-3 hover:bg-paper",
-  ghost: "text-ink-2 hover:bg-sunken hover:text-ink",
+  primary: "sticker-sm pressable bg-coral text-[#17121f] font-semibold",
+  secondary: "sticker-sm pressable bg-surface text-ink font-semibold",
+  ghost: "text-ink-2 hover:bg-sunken hover:text-ink rounded-full",
 };
 
 export function Button({
@@ -28,7 +28,7 @@ export function Button({
       {...props}
       disabled={props.disabled || busy}
       className={cx(
-        "inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition-colors duration-150 disabled:opacity-50",
+        "inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-medium transition-colors duration-150 disabled:opacity-50",
         VARIANTS[variant],
         className,
       )}
@@ -69,7 +69,7 @@ export function Segmented<T extends string>({
   size?: "sm" | "md";
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-lg border border-rule bg-sunken p-0.5">
+    <div role="radiogroup" aria-label={label} className="inline-flex rounded-full border-2 border-rule-strong bg-surface p-0.5">
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -79,9 +79,9 @@ export function Segmented<T extends string>({
             aria-checked={active}
             onClick={() => onChange(o.value)}
             className={cx(
-              "rounded-md font-medium transition-all duration-150",
-              size === "sm" ? "h-7 px-2.5 text-xs" : "h-8 px-3 text-[13px]",
-              active ? "bg-surface text-ink shadow-[0_1px_2px_rgb(0_0_0/0.08)] ring-1 ring-rule" : "text-ink-3 hover:text-ink-2",
+              "rounded-full font-semibold transition-all duration-150",
+              size === "sm" ? "h-7 px-3 text-xs" : "h-8 px-3.5 text-[13px]",
+              active ? "bg-ink text-paper" : "text-ink-2 hover:bg-sunken hover:text-ink",
             )}
           >
             {o.label}
@@ -94,12 +94,14 @@ export function Segmented<T extends string>({
 
 // ---------- skills ----------
 
-export type SkillState = "demonstrated" | "detected" | "implied" | "missing" | "plain";
+export type SkillState = "demonstrated" | "detected" | "described" | "implied" | "listed" | "missing" | "plain";
 
 const DOT: Record<SkillState, string> = {
-  demonstrated: "bg-accent",
+  demonstrated: "bg-accent ring-2 ring-accent/25",
   detected: "border-[1.5px] border-accent bg-[linear-gradient(90deg,var(--accent)_50%,transparent_50%)]",
+  described: "bg-[#6b55d9] dark:bg-lilac",
   implied: "border-[1.5px] border-accent",
+  listed: "border-[1.5px] border-ink-3",
   missing: "border-[1.5px] border-dashed border-brass",
   plain: "bg-ink-3",
 };
@@ -107,9 +109,21 @@ const DOT: Record<SkillState, string> = {
 export const STATE_HELP: Record<SkillState, string> = {
   demonstrated: "Demonstrated: seen working in your code",
   detected: "Detected: listed in your dependencies or config",
+  described: "Described: used in a resume experience or project bullet",
   implied: "Implied by a related skill you have",
+  listed: "Listed: only in your resume's skills list",
   missing: "You don't show this yet",
   plain: "",
+};
+
+const CHIP: Record<SkillState, string> = {
+  demonstrated: "border-ink/80 bg-accent-soft text-ink",
+  detected: "border-ink/30 bg-surface text-ink",
+  described: "border-ink/30 bg-lilac-soft text-ink",
+  implied: "border-dashed border-ink/30 bg-surface text-ink-2",
+  listed: "border-ink/20 bg-surface text-ink-2",
+  missing: "border-dashed border-brass/60 bg-brass-soft/70 text-ink",
+  plain: "border-ink/20 bg-surface text-ink-2",
 };
 
 export function StatusDot({ state, className }: { state: SkillState; className?: string }) {
@@ -134,9 +148,9 @@ export function SkillChip({
     </>
   );
   const cls = cx(
-    "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[13px] whitespace-nowrap",
-    state === "missing" ? "border-brass/40 bg-brass-soft/60 text-ink" : "border-rule bg-surface text-ink-2",
-    href && "transition-colors hover:border-accent hover:text-ink",
+    "inline-flex h-7 items-center gap-1.5 rounded-full border-[1.5px] px-2.5 text-[13px] font-medium whitespace-nowrap",
+    CHIP[state],
+    href && "transition-transform hover:-translate-y-0.5 hover:border-ink",
   );
   const label = title ?? STATE_HELP[state];
   return href ? (
@@ -150,10 +164,10 @@ export function SkillChip({
   );
 }
 
-export function Legend() {
+export function Legend({ states = ["demonstrated", "detected", "missing"] }: { states?: SkillState[] }) {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-3">
-      {(["demonstrated", "detected", "missing"] as const).map((s) => (
+      {states.map((s) => (
         <span key={s} className="inline-flex items-center gap-1.5">
           <StatusDot state={s} />
           {s === "missing" ? "Missing" : s[0].toUpperCase() + s.slice(1)}
@@ -166,7 +180,7 @@ export function Legend() {
 // ---------- scores ----------
 
 export function ScoreNumber({ value, size = "md" }: { value: number; size?: "sm" | "md" | "lg" }) {
-  const sizes = { sm: "text-3xl", md: "text-[2.6rem]", lg: "text-7xl" };
+  const sizes = { sm: "text-3xl", md: "text-[2.6rem]", lg: "text-8xl" };
   return (
     <span className={cx("font-display leading-none tabular text-ink", sizes[size])}>
       {Math.round(value)}
@@ -176,10 +190,10 @@ export function ScoreNumber({ value, size = "md" }: { value: number; size?: "sm"
 }
 
 export const PARTS = [
-  { key: "skills", label: "Skills", color: "bg-accent" },
-  { key: "semantic", label: "Role fit", color: "bg-accent/55" },
-  { key: "level", label: "Level", color: "bg-brass/70" },
-  { key: "freshness", label: "Freshness", color: "bg-ink-3/60" },
+  { key: "skills", label: "Skills", color: "bg-mint" },
+  { key: "semantic", label: "Role fit", color: "bg-lilac" },
+  { key: "level", label: "Level", color: "bg-sun" },
+  { key: "freshness", label: "Freshness", color: "bg-sky" },
 ] as const;
 
 /** Stacked bar: each part is its weighted contribution to the 0–100 score. */
@@ -199,9 +213,13 @@ export function ScoreBar({
   }));
   return (
     <div className={className}>
-      <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-sunken" role="img" aria-label="Score breakdown">
+      <div
+        className="flex h-3 w-full overflow-hidden rounded-full border-[1.5px] border-rule-strong bg-sunken"
+        role="img"
+        aria-label="Score breakdown"
+      >
         {parts.map((p) => (
-          <div key={p.key} className={cx("h-full", p.color)} style={{ width: `${p.points}%` }} />
+          <div key={p.key} className={cx("h-full border-r-[1.5px] border-rule-strong last:border-r-0", p.color)} style={{ width: `${p.points}%` }} />
         ))}
       </div>
       {showLegend && (
@@ -209,7 +227,7 @@ export function ScoreBar({
           {parts.map((p) => (
             <div key={p.key}>
               <dt className="flex items-center gap-1.5 text-xs text-ink-3">
-                <span className={cx("size-2 rounded-sm", p.color)} />
+                <span className={cx("size-2.5 rounded-full border border-rule-strong", p.color)} />
                 {p.label}
               </dt>
               <dd className="mt-0.5 font-mono text-sm tabular text-ink">
@@ -233,7 +251,7 @@ export function Skeleton({ className }: { className?: string }) {
 export function ErrorNote({ error, action }: { error: unknown; action?: ReactNode }) {
   const message = error instanceof ApiError || error instanceof Error ? error.message : "Something went wrong.";
   return (
-    <div role="alert" className="flex items-start gap-3 rounded-xl border border-danger/30 bg-danger-soft/50 p-4 text-sm">
+    <div role="alert" className="sticker-sm flex items-start gap-3 rounded-2xl bg-coral-soft p-4 text-sm">
       <AlertTriangle className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden />
       <div className="flex-1">
         <p className="text-ink">{message}</p>
@@ -245,7 +263,7 @@ export function ErrorNote({ error, action }: { error: unknown; action?: ReactNod
 
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-dashed border-rule-strong px-6 py-14 text-center">
+    <div className="rounded-3xl border-2 border-dashed border-ink/25 px-6 py-14 text-center">
       <p className="font-display text-2xl text-ink">{title}</p>
       {children && <div className="mx-auto mt-2 max-w-md text-sm text-ink-3">{children}</div>}
     </div>
@@ -256,8 +274,48 @@ export function PageHeader({ eyebrow, title, children }: { eyebrow: string; titl
   return (
     <header className="rise mb-8">
       <p className="eyebrow">{eyebrow}</p>
-      <h1 className="mt-2 font-display text-[2.75rem] leading-[1.05] tracking-[-0.01em] text-ink">{title}</h1>
+      <h1 className="mt-2 font-display text-[2.6rem] leading-[1] text-ink sm:text-[3.4rem]">{title}</h1>
       {children && <div className="mt-3 max-w-2xl text-[15px] leading-relaxed text-ink-2">{children}</div>}
     </header>
+  );
+}
+
+// ---------- surfaces ----------
+
+const TONES = {
+  plain: "bg-surface",
+  mint: "bg-accent-soft",
+  sun: "bg-brass-soft",
+  lilac: "bg-lilac-soft",
+  coral: "bg-coral-soft",
+} as const;
+
+/** A sticker card. `tone` tints it with one of the four meaning colors. */
+export function Card({
+  tone = "plain",
+  className,
+  children,
+  as: As = "div",
+}: {
+  tone?: keyof typeof TONES;
+  className?: string;
+  children: ReactNode;
+  as?: "div" | "section" | "article" | "li";
+}) {
+  return <As className={cx("sticker rounded-3xl", TONES[tone], className)}>{children}</As>;
+}
+
+/** Small rounded label: counts, sources, statuses. */
+export function Pill({ children, tone = "plain", className }: { children: ReactNode; tone?: keyof typeof TONES; className?: string }) {
+  return (
+    <span
+      className={cx(
+        "inline-flex h-6 items-center gap-1 rounded-full border-[1.5px] border-ink/70 px-2 text-[11px] font-semibold tracking-wide text-ink",
+        TONES[tone],
+        className,
+      )}
+    >
+      {children}
+    </span>
   );
 }

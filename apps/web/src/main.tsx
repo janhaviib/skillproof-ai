@@ -4,12 +4,14 @@ import { createRoot } from "react-dom/client";
 import { createBrowserRouter, Link, RouterProvider } from "react-router";
 import { ApiError } from "./lib/api";
 import { Analyzing } from "./pages/Analyzing";
-import { AppLayout } from "./pages/AppLayout";
+import { AppLayout, RequireGitHub } from "./pages/AppLayout";
 import { Landing } from "./pages/Landing";
 import { Learn } from "./pages/Learn";
 import { Matches } from "./pages/Matches";
+import { Outreach, OutreachNew } from "./pages/Outreach";
 import { Overview } from "./pages/Overview";
 import { Proof } from "./pages/Proof";
+import { Resume } from "./pages/Resume";
 import { SearchJobs } from "./pages/SearchJobs";
 import "./styles.css";
 
@@ -29,7 +31,7 @@ function NotFound() {
     <div className="grid min-h-dvh place-items-center px-6 text-center">
       <div>
         <p className="eyebrow">404</p>
-        <h1 className="mt-3 font-display text-5xl text-ink">Nothing here.</h1>
+        <h1 className="mt-3 font-display text-6xl text-ink">Nothing here.</h1>
         <Link to="/" className="mt-6 inline-block text-sm text-ink-2 underline underline-offset-4 hover:text-ink">
           Back to the start
         </Link>
@@ -45,13 +47,22 @@ const router = createBrowserRouter([
     path: "/app",
     element: <AppLayout />,
     children: [
-      { index: true, element: <Overview /> },
-      { path: "matches", element: <Matches /> },
-      { path: "learn", element: <Learn /> },
-      { path: "proof", element: <Proof /> },
+      { index: true, element: <RequireGitHub><Overview /></RequireGitHub> },
+      { path: "matches", element: <RequireGitHub><Matches /></RequireGitHub> },
+      { path: "learn", element: <RequireGitHub><Learn /></RequireGitHub> },
+      { path: "proof", element: <RequireGitHub><Proof /></RequireGitHub> },
+      { path: "resume", element: <Resume /> },
+      { path: "outreach", element: <Outreach /> },
+      { path: "outreach/new", element: <OutreachNew /> },
       { path: "search", element: <SearchJobs /> },
       // The agent page pulls in the markdown renderer; load it on first visit.
-      { path: "ask", lazy: async () => ({ Component: (await import("./pages/Ask")).Ask }) },
+      {
+        path: "ask",
+        lazy: async () => {
+          const { Ask } = await import("./pages/Ask");
+          return { Component: () => <RequireGitHub><Ask /></RequireGitHub> };
+        },
+      },
     ],
   },
   { path: "*", element: <NotFound /> },

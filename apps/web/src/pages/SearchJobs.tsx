@@ -36,7 +36,7 @@ export function SearchJobs() {
         Plain language works. Switch how results are found to see the difference between matching words and matching meaning.
       </PageHeader>
 
-      <form onSubmit={submit} className="flex h-14 items-center gap-3 rounded-2xl border border-rule-strong bg-surface pr-2 pl-5 transition-colors focus-within:border-ink">
+      <form onSubmit={submit} className="flex h-14 items-center gap-3 sticker rounded-3xl bg-surface pr-2 pl-5 transition-colors focus-within:border-ink">
         <Search className="size-5 text-ink-3" aria-hidden />
         <input
           value={draft}
@@ -88,7 +88,7 @@ export function SearchJobs() {
             <p className="mb-3 text-sm text-ink-3">
               {results.data.items.length} results for <span className="text-ink">“{results.data.query}”</span>
             </p>
-            <ol className="overflow-hidden rounded-2xl border border-rule bg-surface">
+            <ol className="overflow-hidden sticker rounded-3xl bg-surface">
               {results.data.items.map((hit, i) => {
                 const meta = [...where(hit.job), ago(hit.job.posted_at)].filter(Boolean);
                 return (

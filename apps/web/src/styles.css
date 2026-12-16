@@ -1,48 +1,68 @@
 @import "tailwindcss";
+@import "@fontsource-variable/bricolage-grotesque";
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
-@import "@fontsource/instrument-serif/400.css";
-@import "@fontsource/instrument-serif/400-italic.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Warm paper and ink, one deep green for "proven", brass for "worth learning". */
+/*
+ * "Proof in color." Cream paper, near-black ink, chunky ink borders with an offset shadow
+ * (a sticker on a page), and four loud colors that each mean one thing:
+ *   mint  = proven (your code shows it)      sun   = worth learning
+ *   coral = action (the one thing to do)     lilac = information, the agent
+ */
 :root {
-  --paper: #f5f2ec;
-  --surface: #fbfaf7;
-  --sunken: #eeeae2;
-  --ink: #191714;
-  --ink-2: #57534b;
-  --ink-3: #8a847a;
-  --rule: #e3ddd2;
-  --rule-strong: #cfc7b8;
-  --accent: #1e4d3f;
-  --accent-ink: #f5f2ec;
-  --accent-soft: #e1ebe4;
-  --brass: #94681f;
-  --brass-soft: #f3e9d4;
-  --danger: #a4372a;
-  --danger-soft: #f5e2dc;
-  --shadow: 0 1px 0 rgb(25 23 20 / 0.04), 0 12px 32px -12px rgb(25 23 20 / 0.18);
+  --paper: #fff6ea;
+  --surface: #ffffff;
+  --sunken: #f7ead8;
+  --ink: #17121f;
+  --ink-2: #463f52;
+  --ink-3: #7d7488;
+  --rule: #eadccb;
+  --rule-strong: #17121f;
+  --accent: #0b7a4b; /* proven: text, icons and fills */
+  --accent-ink: #ffffff;
+  --accent-soft: #c9f5de;
+  --brass: #8a5a00; /* worth learning */
+  --brass-soft: #ffe08a;
+  --danger: #c2361b;
+  --danger-soft: #ffe1d8;
+  --coral: #ff6a45;
+  --coral-soft: #ffd6c9;
+  --sun: #ffc83d;
+  --mint: #7ee2b0;
+  --lilac: #c7b8ff;
+  --lilac-soft: #ece6ff;
+  --sky: #9fd8ff;
+  --sticker: #17121f;
+  --shadow: 4px 4px 0 var(--sticker);
 }
 
 .dark {
-  --paper: #121110;
-  --surface: #1a1917;
-  --sunken: #0d0c0b;
-  --ink: #ede8df;
-  --ink-2: #b5aea2;
-  --ink-3: #7e786e;
-  --rule: #2b2925;
-  --rule-strong: #3d3a34;
-  --accent: #8cc4aa;
-  --accent-ink: #10201a;
-  --accent-soft: #1b2a24;
-  --brass: #d6ac5e;
-  --brass-soft: #2b2416;
-  --danger: #e08a7c;
-  --danger-soft: #2e1a16;
-  --shadow: 0 1px 0 rgb(0 0 0 / 0.3), 0 16px 40px -12px rgb(0 0 0 / 0.6);
+  --paper: #120f18;
+  --surface: #1c1824;
+  --sunken: #0c0a10;
+  --ink: #fff4e6;
+  --ink-2: #d3c9d9;
+  --ink-3: #998fa3;
+  --rule: #2e2838;
+  --rule-strong: #fff4e6;
+  --accent: #7ee2b0;
+  --accent-ink: #0c2418;
+  --accent-soft: #173a2a;
+  --brass: #ffc83d;
+  --brass-soft: #3a2d0c;
+  --danger: #ff9a80;
+  --danger-soft: #3b1a12;
+  --coral: #ff7b59;
+  --coral-soft: #3c1d15;
+  --sun: #ffc83d;
+  --mint: #7ee2b0;
+  --lilac: #b3a1ff;
+  --lilac-soft: #241d3d;
+  --sky: #7cc6f5;
+  --sticker: #000000;
+  --shadow: 4px 4px 0 var(--sticker);
 }
 
 @theme inline {
@@ -61,10 +81,18 @@
   --color-brass-soft: var(--brass-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
+  --color-coral: var(--coral);
+  --color-coral-soft: var(--coral-soft);
+  --color-sun: var(--sun);
+  --color-mint: var(--mint);
+  --color-lilac: var(--lilac);
+  --color-lilac-soft: var(--lilac-soft);
+  --color-sky: var(--sky);
+  --color-sticker: var(--sticker);
   --shadow-float: var(--shadow);
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, "SFMono-Regular", monospace;
-  --font-display: "Instrument Serif", ui-serif, Georgia, serif;
+  --font-display: "Bricolage Grotesque Variable", "Geist Variable", ui-sans-serif, sans-serif;
 }
 
 @layer base {
@@ -80,13 +108,13 @@
     min-height: 100dvh;
   }
   ::selection {
-    background: var(--accent);
-    color: var(--accent-ink);
+    background: var(--sun);
+    color: #17121f;
   }
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 3px solid var(--coral);
     outline-offset: 2px;
-    border-radius: 6px;
+    border-radius: 10px;
   }
   button {
     cursor: pointer;
@@ -97,11 +125,52 @@
 }
 
 @layer components {
+  /* Display type: heavy and tight. */
+  .font-display {
+    font-weight: 760;
+    letter-spacing: -0.035em;
+  }
+  /* A card that sits on the page like a sticker: ink border, hard offset shadow. */
+  .sticker {
+    border: 2px solid var(--rule-strong);
+    box-shadow: var(--shadow);
+  }
+  .sticker-sm {
+    border: 2px solid var(--rule-strong);
+    box-shadow: 2px 2px 0 var(--sticker);
+  }
+  /* Press-down interaction for anything with a sticker shadow. */
+  .pressable {
+    transition:
+      transform 0.12s cubic-bezier(0.3, 0.7, 0.4, 1.4),
+      box-shadow 0.12s ease;
+  }
+  .pressable:hover:not(:disabled) {
+    transform: translate(-1px, -1px);
+    box-shadow: 5px 5px 0 var(--sticker);
+  }
+  .pressable:active:not(:disabled) {
+    transform: translate(3px, 3px);
+    box-shadow: 1px 1px 0 var(--sticker);
+  }
+  /* A marker-pen highlight behind a word. */
+  .highlight {
+    background: linear-gradient(transparent 55%, var(--sun) 55%, var(--sun) 92%, transparent 92%);
+    padding: 0 0.08em;
+  }
+  .dark .highlight {
+    background: linear-gradient(transparent 55%, #6b4f00 55%, #6b4f00 92%, transparent 92%);
+  }
+  .dotgrid {
+    background-image: radial-gradient(var(--rule) 1.2px, transparent 1.2px);
+    background-size: 22px 22px;
+  }
   /* Small uppercase mono label: the "caption" voice of the interface. */
   .eyebrow {
     font-family: var(--font-mono);
     font-size: 0.6875rem;
-    letter-spacing: 0.08em;
+    font-weight: 600;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--ink-3);
   }
@@ -144,8 +213,9 @@
   .prose-answer h2,
   .prose-answer h3 {
     font-family: var(--font-display);
-    font-weight: 400;
-    font-size: 1.5rem;
+    font-weight: 720;
+    letter-spacing: -0.02em;
+    font-size: 1.35rem;
     line-height: 1.2;
     margin: 1.2em 0 0.4em;
   }
@@ -207,6 +277,45 @@
     opacity: 1;
   }
 }
+@keyframes wobble {
+  0%,
+  100% {
+    transform: rotate(var(--tilt, -3deg)) translateY(0);
+  }
+  50% {
+    transform: rotate(calc(var(--tilt, -3deg) * -0.6)) translateY(-6px);
+  }
+}
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes pop {
+  0% {
+    transform: scale(0.85);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.wobble {
+  animation: wobble 5s ease-in-out infinite;
+}
+.marquee {
+  animation: marquee 40s linear infinite;
+}
+.pop {
+  animation: pop 0.35s cubic-bezier(0.3, 0.7, 0.4, 1.4) both;
+}
 @keyframes breathe {
   0%,
   100% {
@@ -239,7 +348,15 @@
   .drawer-in,
   .fade-in,
   .skeleton,
-  .breathe {
+  .breathe,
+  .wobble,
+  .marquee,
+  .pop {
     animation: none;
+  }
+  .pressable,
+  .pressable:hover,
+  .pressable:active {
+    transform: none;
   }
 }

@@ -27,13 +27,13 @@ export function Learn() {
       <ol className="space-y-4">
         {gaps.isPending &&
           Array.from({ length: 4 }, (_, i) => (
-            <li key={i} className="rounded-2xl border border-rule bg-surface p-6">
+            <li key={i} className="sticker rounded-3xl bg-surface p-6">
               <Skeleton className="h-7 w-40" />
               <Skeleton className="mt-4 h-4 w-2/3" />
             </li>
           ))}
         {gaps.data?.gaps.map((g, i) => (
-          <li key={g.skill} className="rise rounded-2xl border border-rule bg-surface" style={{ animationDelay: `${i * 40}ms` }}>
+          <li key={g.skill} className="rise sticker rounded-3xl bg-surface" style={{ animationDelay: `${i * 40}ms` }}>
             <div className="grid gap-6 p-6 md:grid-cols-[1fr_15rem]">
               <div>
                 <div className="flex flex-wrap items-center gap-3">

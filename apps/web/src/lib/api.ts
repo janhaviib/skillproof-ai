@@ -1,4 +1,5 @@
-// Typed client for the SkillProof API. Types mirror backend/app/schemas/*.py.
+// Typed client for the SkillProof API. Older types below mirror apps/api/app/schemas/*.py by
+// hand; newer ones come from @skillproof/api-types, generated from the OpenAPI schema.
 
 const BASE = `${import.meta.env.VITE_API_URL ?? ""}/api/v1`;
 
@@ -80,9 +81,10 @@ export interface JobDetail extends JobSummary {
 export interface MatchedSkill {
   skill: string;
   importance: "required" | "preferred";
-  your_status: "demonstrated" | "detected" | "implied";
+  your_status: "demonstrated" | "detected" | "described" | "implied" | "listed";
   implied_by: string | null;
   your_evidence: string | null;
+  your_quote?: string | null;
   job_says: string;
 }
 

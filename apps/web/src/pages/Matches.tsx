@@ -62,7 +62,7 @@ export function Matches() {
       </div>
 
       {matches.error && <ErrorNote error={matches.error} />}
-      <section className={cx("overflow-hidden rounded-2xl border border-rule bg-surface transition-opacity", matches.isFetching && matches.data && "opacity-60")}>
+      <section className={cx("overflow-hidden sticker rounded-3xl bg-surface transition-opacity", matches.isFetching && matches.data && "opacity-60")}>
         {matches.isPending && <MatchListSkeleton rows={8} />}
         {matches.data && matches.data.items.length > 0 && (
           <ul className="divide-y divide-rule">

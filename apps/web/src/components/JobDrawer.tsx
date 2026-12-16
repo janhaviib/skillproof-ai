@@ -1,12 +1,23 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { ArrowUpRight, Send, X } from "lucide-react";
+import { Link } from "react-router";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api, type JobMatch } from "../lib/api";
 import { ago, level, where } from "../lib/format";
 import { cx, ErrorNote, Legend, ScoreBar, ScoreNumber, Skeleton, SkillChip, StatusDot } from "./ui";
 
 /** Side panel with everything about one job. With a match, it also explains the score. */
-export function JobDrawer({ jobId, match, onClose }: { jobId: string; match?: JobMatch; onClose: () => void }) {
+export function JobDrawer({
+  jobId,
+  match,
+  onClose,
+  extra,
+}: {
+  jobId: string;
+  match?: JobMatch;
+  onClose: () => void;
+  extra?: ReactNode;
+}) {
   const job = useQuery({ queryKey: ["job", jobId], queryFn: () => api.job(jobId) });
   const panel = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
@@ -37,11 +48,11 @@ export function JobDrawer({ jobId, match, onClose }: { jobId: string; match?: Jo
       <div
         ref={panel}
         tabIndex={-1}
-        className="drawer-in absolute inset-y-0 right-0 flex w-full max-w-[680px] flex-col border-l border-rule bg-paper shadow-float outline-none"
+        className="drawer-in absolute inset-y-0 right-0 flex w-full max-w-[680px] flex-col border-l-2 border-rule-strong bg-paper outline-none"
       >
-        <div className="flex items-center justify-between border-b border-rule px-6 py-3">
+        <div className="flex items-center justify-between border-b-2 border-rule-strong px-6 py-3">
           <p className="eyebrow">{summary?.company_name ?? "Job"}</p>
-          <button onClick={onClose} className="rounded-md p-1.5 text-ink-3 hover:bg-sunken hover:text-ink" aria-label="Close">
+          <button onClick={onClose} className="rounded-full p-1.5 text-ink-2 hover:bg-sunken hover:text-ink" aria-label="Close">
             <X className="size-4" />
           </button>
         </div>
@@ -62,22 +73,31 @@ export function JobDrawer({ jobId, match, onClose }: { jobId: string; match?: Jo
                 <Skeleton className="h-4 w-1/2" />
               </div>
             )}
-            {applyUrl && (
-              <a
-                href={applyUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-5 inline-flex h-10 items-center gap-2 rounded-lg bg-ink px-4 text-sm font-medium text-paper transition-colors hover:bg-ink/88"
+            <div className="mt-5 flex flex-wrap gap-3">
+              {applyUrl && (
+                <a
+                  href={applyUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="sticker-sm pressable inline-flex h-11 items-center gap-2 rounded-full bg-coral px-5 text-sm font-semibold text-[#17121f]"
+                >
+                  Apply on {summary?.source === "lever" ? "Lever" : "Greenhouse"}
+                  <ArrowUpRight className="size-4" />
+                </a>
+              )}
+              <Link
+                to={`/app/outreach/new?job=${jobId}`}
+                className="sticker-sm pressable inline-flex h-11 items-center gap-2 rounded-full bg-surface px-5 text-sm font-semibold text-ink"
               >
-                Apply on {summary?.source === "lever" ? "Lever" : "Greenhouse"}
-                <ArrowUpRight className="size-4" />
-              </a>
-            )}
+                <Send className="size-4" /> Reach out
+              </Link>
+            </div>
           </div>
 
+          {extra}
           {match && <MatchExplanation match={match} />}
 
-          <section className="border-t border-rule px-6 py-6">
+          <section className="border-t-2 border-rule-strong/10 px-6 py-6">
             <p className="eyebrow mb-3">The posting</p>
             {job.isPending && (
               <div className="space-y-2">
@@ -117,7 +137,7 @@ function MatchExplanation({ match }: { match: JobMatch }) {
   const missing = [...match.missing_required, ...match.missing_preferred];
   return (
     <>
-      <section className="border-t border-rule px-6 py-6">
+      <section className="border-t-2 border-rule-strong/10 px-6 py-6">
         <div className="flex items-end justify-between gap-4">
           <div>
             <p className="eyebrow">Match score</p>
@@ -144,13 +164,13 @@ function MatchExplanation({ match }: { match: JobMatch }) {
         )}
       </section>
 
-      <section className="border-t border-rule px-6 py-6">
+      <section className="border-t-2 border-rule-strong/10 px-6 py-6">
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
           <p className="eyebrow">What you bring · {match.matched.length}</p>
-          <Legend />
+          <Legend states={[...new Set(match.matched.map((m) => m.your_status))]} />
         </div>
         {match.matched.length === 0 ? (
-          <p className="text-sm text-ink-3">None of this job's listed skills show up in your repositories yet.</p>
+          <p className="text-sm text-ink-3">None of this job's listed skills show up in your work yet.</p>
         ) : (
           <ul className="divide-y divide-rule">
             {match.matched.map((m) => (
@@ -164,9 +184,13 @@ function MatchExplanation({ match }: { match: JobMatch }) {
                   <q className="text-ink-2 italic">{m.job_says}</q>
                   <div className="mt-1 text-xs text-ink-3">
                     {m.your_evidence ? (
-                      <a href={m.your_evidence} target="_blank" rel="noreferrer" className="font-mono text-accent hover:underline">
+                      <a href={m.your_evidence} target="_blank" rel="noreferrer" className="font-mono font-semibold text-accent hover:underline">
                         your proof ↗
                       </a>
+                    ) : m.your_quote ? (
+                      <span>
+                        your resume: <q className="text-ink-2">{m.your_quote}</q>
+                      </span>
                     ) : m.implied_by ? (
                       <>implied by {m.implied_by}</>
                     ) : (
@@ -181,7 +205,7 @@ function MatchExplanation({ match }: { match: JobMatch }) {
       </section>
 
       {missing.length > 0 && (
-        <section className="border-t border-rule px-6 py-6">
+        <section className="border-t-2 border-rule-strong/10 px-6 py-6">
           <p className="eyebrow mb-4">Worth learning · {missing.length}</p>
           <div className="flex flex-wrap gap-2">
             {match.missing_required.map((m) => (
