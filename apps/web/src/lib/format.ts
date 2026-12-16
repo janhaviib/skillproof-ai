@@ -37,4 +37,5 @@ export function greeting(now = new Date()): string {
   return h < 5 ? "Working late" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
 }
 
-export const plural = (n: number, word: string) => `${n.toLocaleString()} ${word}${n === 1 ? "" : "s"}`;
+export const plural = (n: number, word: string, many = /[^aeiou]y$/.test(word) ? `${word.slice(0, -1)}ies` : `${word}s`) =>
+  `${n.toLocaleString()} ${n === 1 ? word : many}`;
