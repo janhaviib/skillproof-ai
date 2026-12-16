@@ -12,7 +12,8 @@ import re
 CATALOGUE: dict[str, tuple[str, tuple[str, ...]]] = {
     # languages
     "Python": ("language", ("python3", "py")),
-    "JavaScript": ("language", ("js", "node", "nodejs", "node.js")),
+    "JavaScript": ("language", ("js",)),
+    "Node.js": ("framework", ("node", "nodejs", "node js")),
     "TypeScript": ("language", ("ts",)),
     "Java": ("language", ()),
     "Go": ("language", ("golang",)),
@@ -71,7 +72,10 @@ CATALOGUE: dict[str, tuple[str, tuple[str, ...]]] = {
     "Hugging Face Transformers": ("ai_ml", ("transformers", "huggingface")),
     "LangChain": ("ai_ml", ()),
     "LangGraph": ("ai_ml", ()),
-    "LLM APIs": ("ai_ml", ("openai api", "anthropic api", "claude api", "llm")),
+    "LLMs": (
+        "ai_ml",
+        ("llm", "llm apis", "large language models", "openai api", "anthropic api", "claude api"),
+    ),
     "Embeddings": ("ai_ml", ("vector embeddings", "text embeddings")),
     "Retrieval-Augmented Generation": ("ai_ml", ("rag",)),
     "OpenCV": ("ai_ml", ("cv2",)),
@@ -80,7 +84,11 @@ CATALOGUE: dict[str, tuple[str, tuple[str, ...]]] = {
     "Docker": ("devops", ("dockerfile",)),
     "Docker Compose": ("devops", ("docker-compose",)),
     "Kubernetes": ("devops", ("k8s",)),
-    "GitHub Actions": ("devops", ("ci/cd", "continuous integration")),
+    "GitHub Actions": ("devops", ()),
+    "CI/CD": (
+        "devops",
+        ("ci cd", "continuous integration", "continuous delivery", "continuous deployment"),
+    ),
     "Terraform": ("devops", ()),
     "AWS": ("cloud", ("amazon web services", "boto3")),
     "Google Cloud": ("cloud", ("gcp",)),
@@ -90,6 +98,82 @@ CATALOGUE: dict[str, tuple[str, tuple[str, ...]]] = {
     "Vitest": ("testing", ()),
     "Playwright": ("testing", ()),
     "Git": ("tool", ()),
+    "Selenium": ("testing", ()),
+    "Unit Testing": ("testing", ("unit tests", "tdd", "test-driven development")),
+    # concepts and broader areas that job posts ask for
+    "Machine Learning": ("ai_ml", ("ml",)),
+    "Deep Learning": ("ai_ml", ()),
+    "NLP": ("ai_ml", ("natural language processing",)),
+    "Computer Vision": ("ai_ml", ()),
+    "Generative AI": ("ai_ml", ("genai", "gen ai")),
+    "Data Structures & Algorithms": (
+        "concept",
+        ("dsa", "data structures", "data structures and algorithms"),
+    ),
+    "System Design": ("concept", ()),
+    "Microservices": ("concept", ("micro-services",)),
+    "Distributed Systems": ("concept", ()),
+    "Agile": ("concept", ("scrum",)),
+    "Linux": ("tool", ()),
+    "Kafka": ("tool", ("apache kafka",)),
+    "Apache Spark": ("tool", ("spark", "pyspark")),
+    "Airflow": ("tool", ("apache airflow",)),
+    "Snowflake": ("database", ()),
+    "BigQuery": ("database", ()),
+    "DynamoDB": ("database", ()),
+    "Scala": ("language", ()),
+    "Android": ("framework", ()),
+    "iOS": ("framework", ()),
+    "Tableau": ("tool", ()),
+    "Power BI": ("tool", ("powerbi",)),
+    "Excel": ("tool", ("microsoft excel",)),
+    "Figma": ("tool", ()),
+    "Jenkins": ("devops", ()),
+}
+
+# Knowing the left skill implies at least some of the right ones (FastAPI is Python; Next.js is
+# React). Matching gives implied skills partial credit and always says which skill implied them.
+IMPLIES: dict[str, tuple[str, ...]] = {
+    "FastAPI": ("Python", "REST APIs"),
+    "Django": ("Python", "REST APIs"),
+    "Flask": ("Python",),
+    "Pydantic": ("Python",),
+    "SQLAlchemy": ("Python", "SQL"),
+    "Alembic": ("SQL",),
+    "Celery": ("Python",),
+    "pandas": ("Python",),
+    "NumPy": ("Python",),
+    "pytest": ("Python", "Unit Testing"),
+    "Jest": ("JavaScript", "Unit Testing"),
+    "Vitest": ("JavaScript", "Unit Testing"),
+    "PostgreSQL": ("SQL",),
+    "MySQL": ("SQL",),
+    "SQLite": ("SQL",),
+    "pgvector": ("PostgreSQL", "SQL"),
+    "Express": ("Node.js", "JavaScript", "REST APIs"),
+    "NestJS": ("Node.js", "TypeScript", "JavaScript"),
+    "Node.js": ("JavaScript",),
+    "TypeScript": ("JavaScript",),
+    "React": ("JavaScript",),
+    "Vue": ("JavaScript",),
+    "Angular": ("TypeScript", "JavaScript"),
+    "Svelte": ("JavaScript",),
+    "Next.js": ("React", "JavaScript"),
+    "React Native": ("React", "JavaScript"),
+    "PyTorch": ("Python", "Machine Learning", "Deep Learning"),
+    "TensorFlow": ("Python", "Machine Learning", "Deep Learning"),
+    "scikit-learn": ("Python", "Machine Learning"),
+    "Hugging Face Transformers": ("Python", "NLP", "Deep Learning", "Machine Learning"),
+    "LangChain": ("LLMs",),
+    "LangGraph": ("LLMs",),
+    "Retrieval-Augmented Generation": ("LLMs", "Embeddings"),
+    "OpenCV": ("Computer Vision",),
+    "Docker Compose": ("Docker",),
+    "GitHub Actions": ("CI/CD",),
+    "Jenkins": ("CI/CD",),
+    "Spring Boot": ("Java",),
+    "Flutter": ("Dart",),
+    "Apache Spark": ("Python",),
 }
 
 # package name (lower-case) -> canonical skill, for deterministic manifest parsing
@@ -103,7 +187,7 @@ PACKAGE_SKILLS: dict[str, str] = {
     "torch": "PyTorch", "tensorflow": "TensorFlow", "keras": "TensorFlow",
     "scikit-learn": "scikit-learn", "sklearn": "scikit-learn", "pandas": "pandas",
     "numpy": "NumPy", "transformers": "Hugging Face Transformers", "langchain": "LangChain",
-    "langgraph": "LangGraph", "openai": "LLM APIs", "anthropic": "LLM APIs",
+    "langgraph": "LangGraph", "openai": "LLMs", "anthropic": "LLMs",
     "sentence-transformers": "Embeddings", "fastembed": "Embeddings",
     "opencv-python": "OpenCV", "boto3": "AWS", "pytest": "pytest", "graphene": "GraphQL",
     "strawberry-graphql": "GraphQL", "jupyter": "Jupyter",
@@ -114,7 +198,8 @@ PACKAGE_SKILLS: dict[str, str] = {
     "react-native": "React Native", "mongoose": "MongoDB", "pg": "PostgreSQL",
     "mysql2": "MySQL", "prisma": "PostgreSQL", "graphql": "GraphQL", "jest": "Jest",
     "vitest": "Vitest", "@playwright/test": "Playwright", "firebase": "Firebase",
-    "@supabase/supabase-js": "Supabase", "@anthropic-ai/sdk": "LLM APIs",
+    "selenium": "Selenium",
+    "@supabase/supabase-js": "Supabase", "@anthropic-ai/sdk": "LLMs",
     "@langchain/core": "LangChain",
 }  # fmt: skip
 
@@ -143,3 +228,15 @@ def canonical_skill(name: str) -> str:
 def skill_category(name: str, fallback: str = "other") -> str:
     entry = CATALOGUE.get(name)
     return entry[0] if entry else fallback
+
+
+def implied_skills(name: str) -> set[str]:
+    """Everything `name` implies, followed transitively (pgvector -> PostgreSQL -> SQL)."""
+    seen: set[str] = set()
+    stack = list(IMPLIES.get(name, ()))
+    while stack:
+        skill = stack.pop()
+        if skill not in seen and skill != name:
+            seen.add(skill)
+            stack.extend(IMPLIES.get(skill, ()))
+    return seen

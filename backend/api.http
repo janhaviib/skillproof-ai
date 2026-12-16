@@ -41,3 +41,13 @@ GET {{base}}/analysis/PASTE-ID-HERE
 
 ### The profile: skills grouped into demonstrated / detected, each with permalinks
 GET {{base}}/profiles/janhaviib/skills
+
+### --- Day 4: matching and skill gaps (analyse the profile first, above) ---
+### Best-matching internships in India, with score breakdown and reasons
+GET {{base}}/profiles/janhaviib/matches?level=intern&country=India&limit=10
+
+### Entry-level jobs anywhere, nudged towards a topic
+GET {{base}}/profiles/janhaviib/matches?level=entry&query=backend%20APIs&limit=10
+
+### Which skills would raise my scores the most?
+GET {{base}}/profiles/janhaviib/skill-gaps?level=entry&top=30

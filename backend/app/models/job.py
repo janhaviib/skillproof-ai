@@ -72,6 +72,8 @@ class Job(Base):
     content_hash: Mapped[str] = mapped_column(String(64))
     status: Mapped[str] = mapped_column(String(16), default="active")  # active | expired
     needs_embedding: Mapped[bool] = mapped_column(Boolean, default=True)
+    # "<extractor version>:<content_hash>" of the last skill extraction; differs -> re-extract
+    skills_version: Mapped[str | None] = mapped_column(String(100))
     posted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     first_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
@@ -125,3 +127,23 @@ class JobEmbedding(Base):
     content_hash: Mapped[str] = mapped_column(String(64))  # job content this vector represents
     embedding: Mapped[list[float]] = mapped_column(Vector(EMBEDDING_DIMENSIONS))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class JobSkill(Base):
+    """A skill a job asks for, with the sentence that asks for it."""
+
+    __tablename__ = "job_skills"
+    __table_args__ = (
+        UniqueConstraint("job_id", "skill_name", name="uq_job_skills_job_skill"),
+        Index("ix_job_skills_skill_name", "skill_name"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    job_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("jobs.id", ondelete="CASCADE"), index=True
+    )
+    skill_name: Mapped[str] = mapped_column(String(100))
+    category: Mapped[str] = mapped_column(String(32))
+    importance: Mapped[str] = mapped_column(String(16))  # required | preferred
+    snippet: Mapped[str] = mapped_column(Text)  # the job's own words, <= 240 chars
+    extractor: Mapped[str] = mapped_column(String(8))  # rules | llm

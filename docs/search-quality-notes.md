@@ -9,14 +9,23 @@ become test cases for the Day 6 evals. Each records what we saw, why, and what f
 |---|---|---|---|
 | `python backend internship` (keyword) | 0 results | Postgres full-text defaults to AND: no job has all 3 words | OR semantics + ranking (D8) |
 
-## Open (to fix in Day 4 ranking)
+## Fixed on Day 4 (in matching)
 
-| Query | What we saw | Cause | Planned fix |
-|---|---|---|---|
-| `python backend internship` | Top hits are *Senior* Backend Engineer | Embeddings capture topic, not seniority; "internship" is one word of three | Experience-compatibility score in ranking; detect level words in the query |
-| `first job building machine learning models` | Staff / Senior ML roles | Same | Same |
-| `SDE 1` | `SDE-III` ranks first | Tokenizers see "SDE" and drop or ignore the numeral | Normalize level suffixes (I/II/III, 1/2/3) into experience level |
-| `machine learning` | Near-duplicate titles (ML Engineer L2/L3/4 at one company) crowd the top | Same posting at several levels | Diversify results: limit per company/title family |
+| Problem | Fix |
+|---|---|
+| Internship queries returned Senior roles | Matching takes a target level and only scores compatible levels (intern sees intern, entry, unknown); jobs asking for more years than the level allows are dropped |
+| `SDE 1` vs `SDE-III` | Numbered titles are normalized: SDE-III / Engineer 3 are senior, SDE-1 / Engineer I entry, "Intermediate" mid. Applied to every job on the next refresh |
+| Near-duplicate titles crowd the top | Postings from one company whose titles differ only by location, team suffix or number are folded into one result (`similar_postings`) |
+| Sales/design/PM roles matched on "SQL" | Job function from the title; matching shows engineering and data roles by default (`functions=` to change) |
+
+## Still open
+
+| Problem | Why | Next |
+|---|---|---|
+| Plain `/jobs/search` still ignores seniority in the query text | Search has a level *filter*, but doesn't read "internship" out of the query | Day 5: the agent turns "internships in India" into filters before searching |
+| Unknown-level jobs (about 11%) get a neutral level score | The posting doesn't say | Could ask the LLM; measure first (Day 6) |
+| Weights are hand-picked | No labeled data yet | Day 6 evaluates them against labeled matches |
+| A thin profile scores low everywhere | A rules-only profile has only "detected" skills (credit 0.6) | Expected: run the analysis with Claude so code evidence counts |
 
 ## Works well
 

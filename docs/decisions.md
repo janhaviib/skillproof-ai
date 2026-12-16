@@ -145,3 +145,55 @@ table is predictable, explainable in an interview, and can be calibrated later a
 labeled data. Swapping providers means one new class, nothing else.
 **Cost control:** at most 6 repositories, 12 source files and 150 KB of text per repository;
 the token counts of every run are stored on `analysis_runs`.
+
+## D15. Job skills by rules that read the posting's structure (Day 4)
+
+**Decision:** A skill is *required* unless it appears under a "Nice to have / Preferred /
+Bonus" heading or on a line that says "a plus", "preferred", "exposure to"; skills under
+"Benefits", "About us" or legal headings, in the company's opening paragraph, or naming the
+company's own product (MongoDB at MongoDB, Elasticsearch at Elastic) are ignored. A skill
+in the title is required. Each skill keeps the sentence it came from.
+**Why:** Postings already say what's required; reading their structure is free, instant
+and reproducible for 5,300 jobs. Checking samples caught real errors before they reached
+ranking: every MongoDB sales job "required" MongoDB, "customers can be more agile" counted
+as Agile, "Excel at working with customers" as Excel. Words that are also English
+("Go", "React", "REST", "Excel", "Express", "C") have case-sensitive patterns, each covered
+by a true and a false test.
+**LLM:** optional, on a sample; it only *adds* skills, and each needs a quote that appears
+verbatim in the posting, the same idea as verified line citations in D12.
+**Versioned:** `jobs.skills_version = rules-vN:<content_hash>`, so changing the rules or a
+job re-extracts exactly what's affected.
+
+## D16. A linear score with published weights, not a learned ranker (Day 4)
+
+**Decision:** `100 × (0.55 skills + 0.20 semantic + 0.15 level + 0.10 freshness)`. Skill
+coverage weights required 1 / preferred 0.5, credits demonstrated 1.0 / detected 0.6 /
+implied 0.4, and adds 1 to the denominator so a one-skill job can't hit 100%. Semantic
+similarity is rescaled from the range actually measured on live data (p10 0.53, p90 0.65),
+not an assumed one; the first guess (0.55–0.85) made that component nearly constant.
+**Why:** With no labeled data, a learned model would only learn my guesses, but hidden. A
+linear score is explainable item by item ("you have 4 of 6 required skills") and every
+response includes the components, so the total can be checked by hand. Day 6 tunes the
+weights against labeled matches.
+
+## D17. Filter what a profile can't speak to (Day 4)
+
+**Decision:** Matching only scores jobs at a compatible level, in engineering/data functions
+by default, that share at least one skill with the profile. Near-duplicate postings are
+folded into the best one.
+**Why:** A GitHub profile says nothing about fit for sales or design roles, and an intern
+shouldn't see "Senior Staff Engineer" at any score. A job with no shared skill can't be
+explained, so it isn't shown. These are filters, not penalties, because a penalty still
+lets a bad job win when everything else is weak. That is exactly how Product Design and
+Account Executive roles reached the top in the first live run.
+
+## D18. Skill gaps ranked by score gain, not by frequency (Day 4)
+
+**Decision:** For each skill your top 30 matches ask for, re-score each job as if you had
+demonstrated it and average the gain. Split into *learn* (missing) and *strengthen*
+(only detected or implied).
+**Why:** "Most frequent skill in job ads" is the same list for everyone. Gain is specific
+to your profile and the jobs that already suit you, weights required above preferred
+automatically, and comes from the same formula as ranking, so the two never disagree.
+Implications (FastAPI implies Python and REST APIs, pgvector implies PostgreSQL and SQL)
+give partial credit and always name the skill that implied them.

@@ -4,6 +4,7 @@ Usage:
     uv run python -m app.ingest_cli                 # all boards
     uv run python -m app.ingest_cli --only stripe   # one board (by slug)
     uv run python -m app.ingest_cli --embed         # then embed new/changed jobs
+Skills of new/changed jobs are always extracted afterwards (rules, no LLM).
 """
 
 import argparse
@@ -19,6 +20,7 @@ from app.integrations.job_sources.base import JobSource
 from app.integrations.job_sources.greenhouse import GreenhouseSource
 from app.integrations.job_sources.lever import LeverSource
 from app.modules.job_intelligence.ingest import RefreshStats, load_board_configs, refresh_board
+from app.modules.job_intelligence.skills import extract_pending
 
 logger = logging.getLogger("ingest")
 
@@ -48,6 +50,11 @@ def main() -> None:
             for field, value in asdict(stats).items():
                 setattr(totals, field, getattr(totals, field) + value)
     logger.info("ingestion finished", extra={"boards": len(boards), "stats": asdict(totals)})
+
+    # Skills of new/changed jobs: rules only, a few seconds for a normal refresh.
+    with SessionLocal() as db:
+        skill_stats = extract_pending(db)
+    logger.info("job skills extracted", extra={"stats": asdict(skill_stats)})
 
     if args.embed:
         from app.embed_cli import run_embedding

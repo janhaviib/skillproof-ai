@@ -116,6 +116,15 @@ _YEARS = re.compile(
 )
 
 
+_SENIOR_TITLE = re.compile(
+    r"\b(senior|sr\.?|staff|principal|lead|head|director|manager|architect)\b"
+)
+# Numbered levels: "SDE-III", "Software Engineer 3" are senior; "SDE-1", "Engineer I" entry.
+_ROLE = r"\b(?:sde|engineer|developer|analyst|scientist|swe)[\s,-]*"
+_NUMBERED_SENIOR = re.compile(_ROLE + r"(?:iii|iv|3|4)\b")
+_NUMBERED_ENTRY = re.compile(_ROLE + r"(?:i|1)\b")
+
+
 def detect_experience(title: str, text: str) -> tuple[str, int | None, int | None]:
     """Return (level, min_years, max_years). Title keywords win over numbers in the body."""
     t = title.lower()
@@ -135,8 +144,12 @@ def detect_experience(title: str, text: str) -> tuple[str, int | None, int | Non
         level = "intern"
     elif re.search(r"\b(new grad|graduate|entry[- ]level|junior|jr\.?|associate)\b", t):
         level = "entry"
-    elif re.search(r"\b(senior|sr\.?|staff|principal|lead|head|director|manager|architect)\b", t):
+    elif _SENIOR_TITLE.search(t) or _NUMBERED_SENIOR.search(t):
         level = "senior"
+    elif _NUMBERED_ENTRY.search(t):
+        level = "entry"
+    elif re.search(r"\b(intermediate|mid[- ]level)\b", t):
+        level = "mid"
     elif min_y is not None:
         level = "entry" if min_y <= 1 else "mid" if min_y <= 4 else "senior"
     elif re.search(r"\b(ii|2)\b", t):

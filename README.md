@@ -4,7 +4,7 @@ An AI career agent for students and early-career developers. It reads your GitHu
 builds a skill profile where **every skill points to evidence in your code**, and matches you
 to real, current jobs with **ranking you can inspect** ("matched because…, missing…").
 
-> Status: **Day 3 of 7 complete.** Live job index, hybrid semantic search, and GitHub analysis into an evidence-backed skill profile. See [the plan](docs/plan.md).
+> Status: **Day 4 of 7 complete.** Live job index, hybrid semantic search, evidence-backed skill profiles from GitHub, and job matching with a score you can check plus skill gaps. See [the plan](docs/plan.md).
 
 ## What works today
 
@@ -33,9 +33,23 @@ to real, current jobs with **ranking you can inspect** ("matched because…, mis
     claim that only cites config is downgraded to detected.
   - Confidence is computed by code from the kind of evidence, never by the model. Every
     piece of evidence is a GitHub permalink to the exact lines at the analysed commit.
+- **Job skills:** every job's required and nice-to-have skills, from rules that follow the
+  posting's sections ("Requirements", "Nice to have", "Benefits"), skip company blurbs and the
+  company's own product, and keep the sentence each skill came from. About 17,300 skills
+  across 5,300 jobs in under a minute; re-extracted only when a job changes. An optional
+  Claude pass adds skills the rules miss, kept only if its quote appears word for word.
+- **Matching with a visible score:** `score = 100 × (0.55 skills + 0.20 semantic + 0.15 level
+  + 0.10 freshness)`. Every match lists the components, the skills you have (with a link to
+  the code that shows each one and the job's own words asking for it), what's missing, and
+  short reasons. Implied skills get partial credit and say why ("REST APIs, implied by
+  FastAPI"). Jobs at the wrong level, in non-engineering functions, or demanding more years
+  than the level allows are filtered out; near-duplicate postings are folded together.
+- **Skill gaps:** for each skill your best matches ask for, the average score gain if you
+  demonstrated it, split into *learn* (missing) and *strengthen* (only detected or implied).
 - **API:** `POST /jobs/search`, browse and filter jobs, `POST /profiles/github`,
-  `GET /analysis/{id}`, `GET /profiles/{login}/skills`, health and readiness checks.
-- **Quality:** 100 tests (parsers tested on real API responses; ingestion, embeddings and search
+  `GET /analysis/{id}`, `GET /profiles/{login}/skills`, `GET /profiles/{login}/matches`,
+  `GET /profiles/{login}/skill-gaps`, health and readiness checks.
+- **Quality:** 144 tests (parsers tested on real API responses; ingestion, embeddings and search
   tested on a real Postgres + pgvector), ruff, mypy, and CI on every push.
 - **Honest notes:** what search still gets wrong, and why, is in
   [docs/search-quality-notes.md](docs/search-quality-notes.md).
@@ -124,12 +138,14 @@ backend/
     integrations/llm/          provider-neutral LLM interface + Claude implementation
     modules/job_intelligence/  normalization, ingestion, embedding pipeline
     modules/developer_intelligence/  file selection, manifest rules, LLM extraction, analysis
-    modules/skill_evidence/    skill catalogue (canonical names, aliases, categories)
+    modules/skill_evidence/    skill catalogue, implications, finding skills in job text
     ai/embeddings/             embedding model interface (+ a fake for tests)
     ai/retrieval/              hybrid search and rank fusion
+    modules/matching/          ranking with score breakdown, skill gaps
     ingest_cli.py              `python -m app.ingest_cli [--embed]`
     embed_cli.py               `python -m app.embed_cli [--reembed]`
     analyze_cli.py             `python -m app.analyze_cli <username> [--repo o/r] [--no-llm]`
+    job_skills_cli.py          `python -m app.job_skills_cli [--llm --limit N]`
   migrations/                  Alembic
   tests/                       fixtures are real API responses
 data/sources/companies.yaml    which job boards to index
