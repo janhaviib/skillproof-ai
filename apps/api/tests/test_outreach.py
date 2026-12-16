@@ -287,3 +287,15 @@ def test_a_good_llm_body_survives_a_subject_that_is_too_long() -> None:
     d = draft_email(FakeLLM(lambda _: {"subject": long, "body": body}), CTX)
     assert d.source == "llm" and d.body == body
     assert d.subject == template_draft(CTX).subject  # only the subject is replaced
+
+
+def test_proof_check_accepts_a_resume_line_quoted_mid_sentence() -> None:
+    line = "Built REST endpoints in FastAPI and PostgreSQL serving 2,000 requests a day"
+    ctx = replace(CTX, proofs=[Proof("FastAPI", None, line)])
+    body = (
+        "Hi Ada,\n\nI'm Asha, applying for the Backend Engineer Intern role at Acme. I have "
+        "built REST  endpoints in FastAPI and PostgreSQL serving 2,000 requests a day.\n\n"
+        "Would you be open to a short chat?\n\nAsha"
+    )
+    checks = {c.id: c.ok for c in lint_draft("Backend intern at Acme", body, ctx)}
+    assert checks["proof"]  # case and spacing differ, the words are the same

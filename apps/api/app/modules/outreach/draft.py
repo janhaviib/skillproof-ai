@@ -111,16 +111,19 @@ def template_draft(ctx: DraftContext) -> Draft:
     return Draft(subject, "\n".join(lines), "template")
 
 
+def _squash(text: str) -> str:
+    """Lower case, single spaces: a quoted line still counts when its case or spacing moved."""
+    return " ".join(text.lower().split())
+
+
 def lint_draft(subject: str, body: str, ctx: DraftContext) -> list[Check]:
     words = len(body.split())
     links = _LINK.findall(body)
     unknown = [u for u in links if u.rstrip(".,") not in ctx.proof_urls]
-    proof_bits = [p.url for p in ctx.proofs if p.url] + [
-        (p.quote or "").strip().lstrip("-*• ").strip()[:40]
-        for p in ctx.proofs
-        if p.quote and not p.url
-    ]
-    has_proof = any(bit and bit in body for bit in proof_bits)
+    urls = [p.url for p in ctx.proofs if p.url]
+    quotes = [_squash((p.quote or "").lstrip("-*• "))[:40] for p in ctx.proofs if p.quote]
+    flat = _squash(body)
+    has_proof = any(u in body for u in urls) or any(q and q in flat for q in quotes)
     spam = _SPAM.findall(subject + " " + body)
     placeholders = _PLACEHOLDER.findall(subject + " " + body)
     specific = ctx.company.lower() in body.lower() or ctx.job_title.lower() in body.lower()
