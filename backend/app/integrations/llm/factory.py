@@ -12,7 +12,12 @@ def _compat_client(settings: Settings) -> OpenAICompatClient:
             "LLM_API_KEY=... in the repo-root .env (or set LLM_PROVIDER=ollama to run a "
             "model on your own computer)"
         )
-    return OpenAICompatClient(settings.llm_base_url, settings.llm_api_key, settings.llm_provider)
+    return OpenAICompatClient(
+        settings.llm_base_url,
+        settings.llm_api_key,
+        settings.llm_provider,
+        token_budget=settings.llm_request_token_budget,
+    )
 
 
 def get_llm() -> LLMClient:

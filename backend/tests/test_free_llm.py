@@ -19,9 +19,11 @@ from app.core.config import Settings
 from app.integrations.llm import factory
 from app.integrations.llm.base import LLMError
 from app.integrations.llm.openai_compat import (
+    OMITTED_RESULT,
     OpenAICompatChat,
     OpenAICompatClient,
     OpenAICompatLLM,
+    estimate_tokens,
     from_openai_message,
     to_openai_messages,
 )
@@ -73,15 +75,18 @@ def tool_call(name: str, arguments: str, call_id: str = "call_1") -> dict[str, A
 # ---------- settings and factory ----------
 
 
-def test_groq_is_the_free_default_and_shrinks_the_code_budget() -> None:
+def test_groq_is_the_free_default_and_fits_its_token_limit() -> None:
     s = Settings(_env_file=None)  # type: ignore[call-arg]
     assert (s.llm_provider, s.llm_model) == ("groq", "openai/gpt-oss-120b")
     assert s.llm_base_url == "https://api.groq.com/openai/v1"
-    assert s.agent_model == s.llm_model and s.analysis_max_total_bytes == 16_000
+    assert s.agent_model == s.llm_model and s.analysis_max_total_bytes == 12_000
+    assert s.llm_request_token_budget == 7_000 and s.agent_effort == "low"
     claude = Settings(_env_file=None, llm_provider="anthropic")  # type: ignore[call-arg]
     assert claude.llm_model == "claude-opus-5-5" and claude.analysis_max_total_bytes == 150_000
-    custom = Settings(_env_file=None, analysis_max_total_bytes=20_000)  # type: ignore[call-arg]
+    assert claude.llm_request_token_budget == 0 and claude.agent_effort == "medium"
+    custom = Settings(_env_file=None, analysis_max_total_bytes=20_000, agent_effort="high")  # type: ignore[call-arg]
     assert custom.analysis_max_total_bytes == 20_000  # an explicit value wins
+    assert custom.agent_effort == "high"
 
 
 def test_missing_groq_key_explains_where_to_get_one(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -151,7 +156,10 @@ def test_groq_reset_header_durations_are_understood() -> None:
     ("response", "message"),
     [
         (httpx.Response(401, json={"error": {"message": "Invalid API Key"}}), "console.groq.com"),
-        (httpx.Response(413, json={"error": {"message": "Request too large"}}), "ANALYSIS_MAX"),
+        (
+            httpx.Response(413, json={"error": {"message": "Request too large"}}),
+            "LLM_REQUEST_TOKEN_BUDGET",
+        ),
         (httpx.Response(400, json={"error": {"message": "bad model"}}), "bad model"),
     ],
 )
@@ -228,3 +236,78 @@ def test_agent_runs_on_an_openai_compatible_provider(
     tools = requests[0]["body"]["tools"]
     assert [t["function"]["name"] for t in tools] == [t["name"] for t in TOOL_DEFINITIONS]
     assert requests[0]["body"]["tool_choice"] == "auto"
+
+
+# ---------- free-tier token budget ----------
+
+
+def test_budget_lowers_max_tokens_to_the_room_left() -> None:
+    """Groq counts prompt + max_tokens against 8,000 tokens a minute: asking for 4,096 answer
+    tokens on top of a ~4,000-token prompt was refused ("Requested 8035")."""
+    client, requests, _ = server(completion("ok"))
+    client.token_budget = 7_000
+    chat = OpenAICompatChat(client, "openai/gpt-oss-120b", max_tokens=16_000)
+    big = "x" * 12_000  # ~4,000 tokens
+    chat.chat(system="s", tools=TOOL_DEFINITIONS, messages=[{"role": "user", "content": big}])
+    body = requests[0]["body"]
+    assert 1024 <= body["max_tokens"] < 4096
+    assert estimate_tokens(body) + body["max_tokens"] <= 7_000
+
+
+def test_budget_compacts_old_tool_results_but_keeps_the_current_round() -> None:
+    client, requests, _ = server(completion("done"))
+    client.token_budget = 7_000
+    chat = OpenAICompatChat(client, "openai/gpt-oss-120b")
+    result = "r" * 6_000  # ~2,000 tokens each
+
+    def round_(call_id: str) -> list[dict[str, Any]]:
+        return [
+            {"role": "assistant", "content": [
+                {"type": "tool_use", "id": call_id, "name": "search_jobs", "input": {}}]},
+            {"role": "user", "content": [
+                {"type": "tool_result", "tool_use_id": call_id, "content": result + call_id}]},
+        ]  # fmt: skip
+
+    history = [{"role": "user", "content": "find jobs"}]
+    for call_id in ("a", "b", "c", "d"):
+        history += round_(call_id)
+    before = json.dumps(history)
+    chat.chat(system="s", tools=TOOL_DEFINITIONS, messages=history)
+
+    tool_messages = [m for m in requests[0]["body"]["messages"] if m["role"] == "tool"]
+    assert tool_messages[-1]["content"] == result + "d"  # the round being answered is intact
+    assert tool_messages[0]["content"] == OMITTED_RESULT  # oldest dropped first
+    assert json.dumps(history) == before  # the stored history is untouched
+    body = requests[0]["body"]
+    assert estimate_tokens(body) + body["max_tokens"] <= 7_000
+
+
+def test_a_request_that_cannot_fit_is_not_sent() -> None:
+    client, requests, _ = server()
+    client.token_budget = 7_000
+    chat = OpenAICompatChat(client, "openai/gpt-oss-120b")
+    with pytest.raises(LLMError, match="new conversation"):
+        chat.chat(system="s", tools=[], messages=[{"role": "user", "content": "x" * 30_000}])
+    assert requests == []
+
+
+def test_extraction_also_fits_the_budget() -> None:
+    client, requests, _ = server(completion('{"skills": ["python"]}'))
+    client.token_budget = 7_000
+    OpenAICompatLLM(client, "openai/gpt-oss-120b").extract(
+        system="s", user="y" * 9_000, schema=Skills
+    )
+    body = requests[0]["body"]
+    assert estimate_tokens(body) + body["max_tokens"] <= 7_000
+
+
+def test_over_the_limit_retries_once_with_groqs_own_prompt_count() -> None:
+    too_large = httpx.Response(413, json={"error": {"message": (
+        "Request too large for model `openai/gpt-oss-120b` on tokens per minute (TPM): "
+        "Limit 8000, Requested 8035, please reduce your message size and try again."
+    )}})  # fmt: skip
+    client, requests, _ = server(too_large, completion("ok"))
+    OpenAICompatChat(client, "openai/gpt-oss-120b").chat(
+        system="s", tools=[], messages=[{"role": "user", "content": "hi"}]
+    )
+    assert [r["body"]["max_tokens"] for r in requests] == [4096, 8000 - (8035 - 4096) - 200]

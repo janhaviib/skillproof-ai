@@ -46,6 +46,20 @@ MAX_RETRIES = 4
 MAX_WAIT_SECONDS = 65.0
 # Free tiers count max_tokens against the per-minute budget, so ask only for what's needed.
 MAX_OUTPUT_TOKENS = 4096
+# With a token budget, the least answer room worth sending a request for.
+MIN_ANSWER_TOKENS = 1024
+# A conservative tokens-from-characters estimate (English and JSON run ~3.5-4 characters per
+# token; erring low on characters per token keeps requests under the provider's limit).
+CHARS_PER_TOKEN = 3.0
+OMITTED_RESULT = "[omitted to fit the free tier's token limit: this result was shown earlier]"
+
+
+def estimate_tokens(payload: dict[str, Any]) -> int:
+    """Rough prompt size of a request: messages and tools, without the answer."""
+    counted = {k: payload[k] for k in ("messages", "tools", "response_format") if k in payload}
+    text = json.dumps(counted, ensure_ascii=False)
+    return int(len(text) / CHARS_PER_TOKEN) + 8 * len(payload.get("messages", []))
+
 
 _FINISH_TO_STOP = {
     "stop": "end_turn",
@@ -90,6 +104,7 @@ class OpenAICompatClient:
         timeout: float = 120.0,
         http_client: httpx.Client | None = None,
         sleep: Any = time.sleep,
+        token_budget: int = 0,
     ) -> None:
         if not base_url:
             raise LLMError("LLM_BASE_URL is not set for the OpenAI-compatible provider")
@@ -99,9 +114,28 @@ class OpenAICompatClient:
         self.http = http_client or httpx.Client(timeout=timeout)
         self.headers = headers
         self.sleep = sleep
+        # Most tokens one request may use, prompt plus answer room (0: no limit). Groq's free
+        # tier counts both against 8,000 tokens per minute, so a request asking for 4,096
+        # answer tokens on top of a 4,000-token prompt is refused outright.
+        self.token_budget = token_budget
+
+    def fit_to_budget(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """Lower max_tokens so prompt + answer room fits the budget."""
+        if not self.token_budget:
+            return payload
+        room = self.token_budget - estimate_tokens(payload)
+        if room < MIN_ANSWER_TOKENS:
+            raise LLMError(
+                f"request too large for the {self.provider} token budget "
+                f"(~{estimate_tokens(payload)} prompt tokens, LLM_REQUEST_TOKEN_BUDGET="
+                f"{self.token_budget}): start a new conversation, or for analysis lower "
+                "ANALYSIS_MAX_TOTAL_BYTES"
+            )
+        return {**payload, "max_tokens": min(payload.get("max_tokens", room), room)}
 
     def complete(self, payload: dict[str, Any]) -> dict[str, Any]:
         url = f"{self.base_url}/chat/completions"
+        payload = self.fit_to_budget(payload)
         for attempt in range(MAX_RETRIES + 1):
             try:
                 response = self.http.post(url, json=payload, headers=self.headers)
@@ -122,9 +156,18 @@ class OpenAICompatClient:
                 )
                 raise LLMError(f"API key missing or invalid: set LLM_API_KEY in .env{where}")
             if response.status_code == 413 or "too large" in message.lower():
+                retry = _shrunk_to_limit(payload, message)
+                if retry is not None and attempt < MAX_RETRIES:
+                    logger.warning(
+                        "request over the token limit, retrying with less answer room",
+                        extra={"max_tokens": retry["max_tokens"]},
+                    )
+                    payload = retry
+                    continue
                 raise LLMError(
-                    "request too large for this provider's limits; on a free tier, lower "
-                    f"ANALYSIS_MAX_TOTAL_BYTES or use fewer files ({message})"
+                    "request too large for this provider's per-minute token limit: lower "
+                    "LLM_REQUEST_TOKEN_BUDGET, start a new conversation, or for analysis lower "
+                    f"ANALYSIS_MAX_TOTAL_BYTES ({message})"
                 )
             invalid_request = "validation error" in message.lower() or response.status_code in (
                 400,
@@ -145,6 +188,24 @@ class OpenAICompatClient:
                 continue
             raise LLMError(f"{self.provider} API error {response.status_code}: {message}")
         raise LLMError("unreachable")  # pragma: no cover
+
+
+_LIMIT = re.compile(r"Limit (\d+), Requested (\d+)")
+
+
+def _shrunk_to_limit(payload: dict[str, Any], message: str) -> dict[str, Any] | None:
+    """Groq says "Limit 8000, Requested 8035" when prompt + max_tokens is over the per-minute
+    limit. Its own prompt count is then Requested - max_tokens: ask for the room that's left
+    (with a small margin), or None if that's too little to be worth a request."""
+    match = _LIMIT.search(message)
+    if not match or "max_tokens" not in payload:
+        return None
+    limit, requested = int(match[1]), int(match[2])
+    prompt = requested - payload["max_tokens"]
+    room = limit - prompt - 200
+    if room < MIN_ANSWER_TOKENS or room >= payload["max_tokens"]:
+        return None
+    return {**payload, "max_tokens": room}
 
 
 def _usage(data: dict[str, Any], model: str) -> tuple[LLMUsage, int]:
@@ -325,6 +386,30 @@ def from_openai_message(message: dict[str, Any]) -> list[dict[str, Any]]:
     return blocks
 
 
+def compact_tool_results(payload: dict[str, Any], fits: Any) -> dict[str, Any]:
+    """Replace older tool results with a short note, oldest first, until `fits(payload)`.
+
+    Only the copy sent to the model changes: the stored conversation and the citation checks
+    keep every result. Results after the last assistant message (the round the model is
+    answering now) are never removed.
+    """
+    messages = [dict(m) for m in payload["messages"]]
+    last_assistant = max(
+        (i for i, m in enumerate(messages) if m["role"] == "assistant"), default=-1
+    )
+    older = [
+        i
+        for i, m in enumerate(messages[:last_assistant])
+        if m["role"] == "tool" and m["content"] != OMITTED_RESULT
+    ]
+    compacted = {**payload, "messages": messages}
+    for i in older:
+        if fits(compacted):
+            break
+        messages[i]["content"] = OMITTED_RESULT
+    return compacted
+
+
 class OpenAICompatChat:
     """Tool-using chat for the career agent (same interface as AnthropicChat)."""
 
@@ -339,16 +424,20 @@ class OpenAICompatChat:
     def chat(
         self, *, system: str, tools: list[dict[str, Any]], messages: list[dict[str, Any]]
     ) -> ChatTurn:
-        data = self.client.complete(
-            {
-                "model": self.model,
-                "max_tokens": self.max_tokens,
-                "messages": to_openai_messages(system, messages),
-                "tools": to_openai_tools(tools),
-                "tool_choice": "auto",
-                **_reasoning_effort(self.client.provider, self.model, self.effort),
-            }
-        )
+        payload = {
+            "model": self.model,
+            "max_tokens": self.max_tokens,
+            "messages": to_openai_messages(system, messages),
+            "tools": to_openai_tools(tools),
+            "tool_choice": "auto",
+            **_reasoning_effort(self.client.provider, self.model, self.effort),
+        }
+        budget = self.client.token_budget
+        if budget:
+            # Leave room for a useful answer: up to 2x the minimum, never more than asked.
+            want = min(self.max_tokens, 2 * MIN_ANSWER_TOKENS)
+            payload = compact_tool_results(payload, lambda p: estimate_tokens(p) + want <= budget)
+        data = self.client.complete(payload)
         choice = (data.get("choices") or [{}])[0]
         content = from_openai_message(choice.get("message") or {})
         stop = _FINISH_TO_STOP.get(choice.get("finish_reason") or "stop", "end_turn")

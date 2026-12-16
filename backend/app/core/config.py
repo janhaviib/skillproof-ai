@@ -61,6 +61,9 @@ class Settings(BaseSettings):
     # Extraction is a focused task, so effort starts low; raise it only if evals show gains.
     llm_effort: Literal["low", "medium", "high", "xhigh", "max"] = "low"
     llm_max_tokens: int = 16000
+    # Most tokens one request may use, prompt + answer room (0: no limit). Free tiers count
+    # both against a per-minute limit; Groq's default (set below) keeps requests under 8,000.
+    llm_request_token_budget: int = 0
 
     # Career agent (Day 5). Multi-step tool use benefits from more thinking than extraction.
     agent_model: str = ""  # empty: same as llm_model
@@ -76,12 +79,19 @@ class Settings(BaseSettings):
         self.llm_base_url = self.llm_base_url or base_url
         self.llm_model = self.llm_model or model
         self.agent_model = self.agent_model or self.llm_model
-        if self.llm_provider in FREE_TIER_PROVIDERS and "analysis_max_total_bytes" not in (
-            self.model_fields_set
-        ):
-            # Groq's free tier allows 8,000 tokens per minute and counts a whole request at
-            # once, so the code sent per repository must fit well inside that (~4,500 tokens).
-            self.analysis_max_total_bytes = 16_000
+        if self.llm_provider in FREE_TIER_PROVIDERS:
+            # Groq's free tier allows 8,000 tokens per minute and counts a whole request
+            # (prompt + max_tokens) at once. Explicit settings in .env always win.
+            free_tier = {
+                "llm_request_token_budget": 7_000,
+                # ~3,500 tokens of code per repository, leaving room for prompt and answer
+                "analysis_max_total_bytes": 12_000,
+                # less hidden reasoning per step: fewer tokens against the per-minute limit
+                "agent_effort": "low",
+            }
+            for name, value in free_tier.items():
+                if name not in self.model_fields_set:
+                    setattr(self, name, value)
         return self
 
 

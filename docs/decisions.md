@@ -256,9 +256,17 @@ provider-neutral interface, so this is one new class per interface and no change
 pipeline, the agent loop or the stored conversation format (thinking blocks, Claude-only,
 are simply not sent to other providers).
 **Free-tier constraints, handled in code:**
-- Groq counts each whole request against 8,000 tokens per minute, so the code sent per
-  repository drops from 150 KB to 16 KB on Groq (`ANALYSIS_MAX_TOTAL_BYTES` overrides), and
-  output is capped at 4,096 tokens.
+- Groq counts each whole request, prompt **plus the reserved `max_tokens`**, against 8,000
+  tokens per minute. Found the hard way: a ~3,900-token agent request with 4,096 answer
+  tokens reserved was refused ("Requested 8035"). So on Groq every request gets a 7,000-token
+  budget (`LLM_REQUEST_TOKEN_BUDGET`): `max_tokens` is lowered to the room the prompt leaves.
+  If Groq still says "Limit L, Requested N", its own prompt count (N − max_tokens) sets the
+  answer room for one retry.
+- In long agent conversations, older tool results are replaced by a one-line note in the
+  copy sent to the model (oldest first, never the round being answered) until the request
+  fits. The stored conversation and the citation check keep everything.
+- Also on Groq: 12 KB of code per repository instead of 150 KB (`ANALYSIS_MAX_TOTAL_BYTES`),
+  and low agent effort (less hidden reasoning per step). Values set in `.env` win.
 - A 429 waits as long as the server asks (Retry-After or Groq's reset headers) and retries.
 - Servers without `json_schema` output (found on llama-cpp-python; older Ollama) fall back to
   `json_object` with the schema in the prompt. Pydantic validates either way.
