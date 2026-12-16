@@ -170,7 +170,7 @@ it cleans up the conversations it creates. CI runs the same scoring against a sc
 
 | Start with a username | Your overview |
 |---|---|
-| ![Landing page: "Your code is the résumé."](docs/screenshots/landing.jpg) | ![Overview: best matches, what to learn next, the career agent](docs/screenshots/overview.jpg) |
+| ![Landing page: "Don't list it. Prove it." with the GitHub box and a preview of the matches screen](docs/screenshots/landing.jpg) | ![Overview: best matches, what to learn next, the career agent](docs/screenshots/overview.jpg) |
 
 ## Architecture
 
