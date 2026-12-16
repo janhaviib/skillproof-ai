@@ -8,7 +8,8 @@ services:
       POSTGRES_PASSWORD: skillproof
       POSTGRES_DB: skillproof
     ports:
-      - "5432:5432"
+      # Host port: set POSTGRES_PORT in the repo-root .env (e.g. 5433) if another Postgres uses 5432.
+      - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql
       - ./scripts/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro

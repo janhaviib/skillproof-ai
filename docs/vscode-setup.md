@@ -131,7 +131,8 @@ installed. The configurations live in `.vscode/launch.json`.
 | The first search takes ~30 seconds | The embedding model (~67 MB) downloads once. It now loads when the API starts; watch for `embedding model ready` in the terminal |
 | Terminal full of `GET /metrics 404` | Some other program on your laptop is polling port 8000 for metrics (often a monitoring tool or extension). Harmless; ignore it, or run the API on another port and change `@base` in `api.http` |
 | `docker compose up` fails | Is Docker Desktop running? Check for "Engine running". |
-| Port 5432 already in use | Another Postgres is installed. Stop it in Services, or change the port in `docker-compose.yml` and `.env` |
+| Port 5432 already in use | Another Postgres is installed. Stop it in Services, or use port 5433 (next row) |
+| `password authentication failed for user "skillproof"` | The Postgres on port 5432 isn't the project's Docker one (often a PostgreSQL installed on Windows), or the Docker volume has an old password. Check who owns the port: `Get-NetTCPConnection -LocalPort 5432 -State Listen` then `Get-Process -Id <OwningProcess>`. If it's `postgres`, set `POSTGRES_PORT=5433` in the repo-root `.env`, change both URLs to `localhost:5433`, and run `docker compose up -d`. If it's Docker, reset the volume: `docker compose down -v` then `docker compose up -d` (deletes local data) |
 | Tests fail with "connection refused" | `docker compose up -d` first |
 | `uv` not found | Close and reopen the terminal after installing |
 | Tests panel finds nothing | Select the interpreter (step 4), then Testing panel → refresh |

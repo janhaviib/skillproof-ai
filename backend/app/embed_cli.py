@@ -12,6 +12,7 @@ from dataclasses import asdict
 from app.ai.embeddings.embedder import get_embedder
 from app.core.config import get_settings
 from app.core.logging import configure_logging
+from app.db.errors import friendly_db_errors
 from app.db.session import SessionLocal
 from app.modules.job_intelligence.embed import embed_pending, mark_for_reembedding
 
@@ -37,4 +38,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    with friendly_db_errors():
+        main()

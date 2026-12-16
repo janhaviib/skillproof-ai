@@ -13,6 +13,7 @@ from dataclasses import asdict
 from sqlalchemy import func, select
 
 from app.core.logging import configure_logging
+from app.db.errors import friendly_db_errors
 from app.db.session import SessionLocal
 from app.integrations.llm.factory import get_llm
 from app.models.job import Job
@@ -46,4 +47,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    with friendly_db_errors():
+        main()

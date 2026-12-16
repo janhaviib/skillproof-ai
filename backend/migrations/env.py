@@ -4,9 +4,11 @@ from logging.config import fileConfig
 
 from alembic import context
 from sqlalchemy import create_engine
+from sqlalchemy.exc import OperationalError
 
 import app.models  # noqa: F401  (registers all tables on Base.metadata)
 from app.core.config import get_settings
+from app.db.errors import explain_connection_error
 from app.db.session import Base
 
 config = context.config
@@ -28,8 +30,14 @@ def run_migrations_offline() -> None:
 
 
 def run_migrations_online() -> None:
-    engine = create_engine(get_url())
-    with engine.connect() as connection:
+    url = get_url()
+    engine = create_engine(url)
+    try:
+        connection = engine.connect()
+    except OperationalError as error:
+        message = explain_connection_error(error.orig or error, url)
+        raise SystemExit(f"\nDatabase connection failed.\n{message}") from None
+    with connection:
         context.configure(connection=connection, target_metadata=target_metadata)
         with context.begin_transaction():
             context.run_migrations()

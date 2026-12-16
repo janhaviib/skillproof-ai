@@ -14,6 +14,7 @@ import httpx
 
 from app.core.config import get_settings
 from app.core.logging import configure_logging
+from app.db.errors import friendly_db_errors
 from app.db.session import SessionLocal
 from app.integrations.github.client import GitHubClient
 from app.integrations.llm.factory import get_llm
@@ -66,4 +67,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    with friendly_db_errors():
+        main()
