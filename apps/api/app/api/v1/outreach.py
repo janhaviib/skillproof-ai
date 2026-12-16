@@ -139,8 +139,15 @@ def _candidate(db: Session, sender: SenderIn) -> CandidateSkills:
 def _context(db: Session, job: Job, contact: ContactIn, sender: SenderIn | None) -> DraftContext:
     proofs: list[Proof] = []
     job_says: list[str] = []
+    held_skills: set[str] = set()
+    facts: list[str] = []
     if sender is not None:
-        held = _candidate(db, sender).held
+        candidate = _candidate(db, sender)
+        held = candidate.held
+        held_skills = set(held)
+        facts = [candidate.profile_text, *(h.quote for h in held.values() if h.quote)]
+        if sender.resume is not None:
+            facts.append(sender.resume.summary)
         skills = db.scalars(select(JobSkill).where(JobSkill.job_id == job.id))
         ranked = sorted(
             (js for js in skills if js.skill_name in held),
@@ -164,6 +171,8 @@ def _context(db: Session, job: Job, contact: ContactIn, sender: SenderIn | None)
         contact_role=contact.role,
         proofs=proofs[:4],
         job_says=job_says[:4],
+        held_skills=held_skills,
+        facts=" ".join(facts),
     )
 
 

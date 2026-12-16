@@ -1,44 +1,75 @@
-# Free domain options
+# Free domain for SkillProof
 
-The app lives at <https://skillproof-2j9l.onrender.com>. Options for a nicer address, all
-free for a student. Offers were checked in December 2026; they change, so confirm on the
-linked page before you claim one.
+Today the app lives at <https://skillproof-2j9l.onrender.com>. Below are free ways to give it a
+better address with a student email (@vit.edu). Offers were checked in December 2026 and can
+change, so confirm on each linked page before you claim one.
 
-## 1. GitHub Student Developer Pack (best: a real domain, free for a year)
+## Quick answer
 
-Apply at <https://education.github.com/pack> with your **@vit.edu** email (and a photo of your
-student ID if asked). Approval usually takes from a few minutes to a few days. Then pick **one**:
+| Option | Example address | Cost | Lasts |
+|---|---|---|---|
+| **A. GitHub Student Pack: Namecheap .me** (recommended) | `skillproof.me` | Free | 1 year, then normal price |
+| B. GitHub Student Pack: .TECH | `skillproof.tech` | Free | 1 year, then normal price |
+| C. GitHub Student Pack: Name.com | `skillproof.dev`, `.app`, `.live`, `.software` | Free | 1 year, then normal price |
+| D. is-a.dev subdomain | `skillproof.is-a.dev` | Free | As long as the project runs |
+| E. Keep Render's address | `skillproof-2j9l.onrender.com` | Free | Forever |
 
-| Offer | What you get | Notes |
-|---|---|---|
-| Namecheap, via <https://nc.me/landing/github> | A free **.me** domain for 1 year, plus one SSL certificate | e.g. `skillproof.me` or `janhavi.me` |
-| .TECH Domains | A free **.tech** domain for 1 year | e.g. `skillproof.tech` |
-| Name.com | A free domain from 25+ extensions (`.live`, `.studio`, `.software`, `.app`, `.dev`, …) for 1 year | `.dev` and `.app` need HTTPS, which Render gives you |
+Pick **one** of A, B or C (each pack offer is one domain). D can be added on top of it.
 
-All of these renew at the normal price after the first year, so set a reminder, or let it
-lapse and move to option 2.
+## Step 1: get the GitHub Student Developer Pack
 
-**Recommendation:** `skillproof.me` or `skillproof.tech` for the product, or `yourname.me` as a
-portfolio that links to it.
+1. Go to <https://education.github.com/pack> and click **Sign up for Student Developer Pack**.
+2. Sign in to GitHub. Under **Settings → Emails**, add and verify your **@vit.edu** address.
+3. Choose **VIT** as your school, select the @vit.edu email, and upload proof of enrolment
+   if asked (a photo of your student ID card with a current date works).
+4. Wait for approval: it can take a few minutes to a few days. GitHub emails you when it's done.
 
-## 2. Free subdomains (free forever)
+## Step 2: claim the domain
 
-| Service | Address | How |
-|---|---|---|
-| is-a.dev | `skillproof.is-a.dev` | Open a pull request to <https://github.com/is-a-dev/register> with a small JSON file pointing a CNAME at your Render host |
-| Render's own | `*.onrender.com` | What you have now |
+**A. Namecheap .me (recommended)**
+1. Open <https://nc.me/landing/github> and sign in with GitHub.
+2. Search for a name, for example `skillproof.me`, and pick it.
+3. Check out (total $0). You also get one free SSL certificate, but you don't need it: Render
+   gives you HTTPS for free.
 
-## 3. Pointing a domain at Render (free)
+**B. .TECH:** open the .TECH offer from the pack page, sign in with GitHub, and claim a name.
 
-Custom domains are free on Render, including on the free plan, and Render issues the HTTPS
-certificate automatically.
+**C. Name.com:** open the Name.com offer from the pack page and claim one domain from the
+listed extensions. `.dev` and `.app` only work over HTTPS; Render handles that.
 
-1. Render dashboard → the `skillproof` service → **Settings → Custom Domains → Add** →
-   enter `skillproof.me` (and `www.skillproof.me`).
-2. At your registrar's DNS settings:
-   - `www` → **CNAME** → `skillproof-2j9l.onrender.com`
-   - the bare domain (`@`) → the **A** record (or ALIAS/ANAME) value that Render shows you
-3. Wait for Render to show *Verified* and *Certificate issued* (minutes to an hour).
-4. Optional: add the new URL to the README and to the GitHub repository's "Website" field.
+**D. is-a.dev (free for as long as the project runs):**
+1. Fork <https://github.com/is-a-dev/register>.
+2. Add `domains/skillproof.json`:
+   ```json
+   {
+     "owner": { "username": "janhaviib" },
+     "records": { "CNAME": "skillproof-2j9l.onrender.com" }
+   }
+   ```
+3. Open a pull request and wait for a maintainer to merge it. Follow the repository's
+   current README if the format has changed.
 
-The app needs no change: it serves the web app and the API from the same origin.
+## Step 3: point the domain at Render (free)
+
+1. In the Render dashboard open the **skillproof** service → **Settings** →
+   **Custom Domains** → **Add Custom Domain**. Add `skillproof.me`, then `www.skillproof.me`.
+2. Render shows the DNS records it needs. At Namecheap open **Domain List → Manage →
+   Advanced DNS**, delete the default parking records, and add:
+
+   | Type | Host | Value |
+   |---|---|---|
+   | CNAME | `www` | `skillproof-2j9l.onrender.com` |
+   | A (or ALIAS) | `@` | the IP address or target Render shows you |
+
+3. Back in Render, wait until the domain shows **Verified** and **Certificate issued**
+   (usually minutes, sometimes up to an hour).
+4. Open `https://skillproof.me` and check that the app loads.
+
+The app needs no code change: the web app and the API are served from the same address.
+
+## Step 4: tidy up
+
+- Put the new address in the README's "Live app" line and in the GitHub repository's
+  **About → Website** field.
+- Add a calendar reminder 11 months from now. Either renew the domain at the normal price,
+  or let it lapse and keep `skillproof.is-a.dev` (option D) as the address that never expires.

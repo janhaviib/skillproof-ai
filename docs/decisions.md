@@ -409,3 +409,18 @@ motion.
 the real API and a seeded database (`app.seed_demo`, hashing embedder, no LLM key), so the
 whole path — resume → matches → fit → draft → judge → tracker → do-not-contact — is tested
 offline and repeatably in CI.
+
+## D31. A claim check: the email may only say what the resume or code backs (after QA)
+
+**Found in live QA:** a model-written draft called the test candidate "a senior CS student"
+with "strong SQL and data modeling skills"; the resume said neither, yet the judge rated it
+85% send.
+**Choice:** a deterministic check in code, not another model call. It reads only
+first-person sentences and bullet lines (so "the role asks for Kubernetes" is not a claim),
+drops text quoted word for word from the resume, and flags: catalogue skills the sender
+doesn't hold (from GitHub or the resume), numbers and "N years" that appear nowhere in their
+resume or profile, and self-ratings ("senior", "strong", "expert", "final-year", ...) the
+resume doesn't use. Any flag blocks sending, like every other failed check; the prompt also
+tells the model not to describe the sender beyond the context.
+**Trade-offs:** it can't see skills outside the catalogue ("data modeling") or a paraphrased
+false claim with no skill, number or rating in it; the user still reads every email.

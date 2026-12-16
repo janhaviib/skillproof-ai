@@ -86,6 +86,11 @@ sources, measured quality, a web app, and a free deployment. See [the plan](docs
 - **Decision layer:** a judge (the free LLM, or rules with no LLM) returns probabilities for
   `send` / `revise` / `dont_send`; code applies the threshold, and any failed lint check
   (spam phrases, placeholders, links that aren't yours, no question) blocks sending.
+- **Claim check:** every first-person sentence is compared with your resume and code. A skill
+  you don't hold, a number or "N years" that appears nowhere, or a self-rating like "senior"
+  or "strong" is named in red ("Not in your resume or code: senior, Rust, 9 years") and
+  blocks sending until you remove or prove it. What the job asks for, and lines quoted word
+  for word from your resume, are not counted as claims.
 - **API:** `POST /jobs/search`, browse and filter jobs, `POST /profiles/github`,
   `GET /analysis/{id}`, `GET /profiles/{login}/skills`, `GET /profiles/{login}/matches`,
   `GET /profiles/{login}/skill-gaps`, `POST /agent/conversations`,
@@ -102,7 +107,7 @@ sources, measured quality, a web app, and a free deployment. See [the plan](docs
   Per-visitor limits protect the shared free quotas. How to: [docs/deploy.md](docs/deploy.md).
 - **Evals:** labelled search queries, labelled job postings and agent scenarios, run with one
   command; results below.
-- **Quality:** 225 backend tests (parsers tested on real API responses; ingestion, embeddings and
+- **Quality:** 228 backend tests (parsers tested on real API responses; ingestion, embeddings and
   search tested on a real Postgres + pgvector), 9 web unit tests, and 10 Playwright end-to-end
   tests on desktop and phone that drive the real app from resume upload to the outreach
   tracker. Ruff, mypy, TypeScript, and CI on every push; generated API types must match the

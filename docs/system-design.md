@@ -82,7 +82,7 @@ GitHub Actions (daily) ──────┘  ingest → normalize → extract s
 
 | Layer | What | Count |
 |---|---|---|
-| Unit + integration (API) | pytest against a real Postgres + pgvector; parsers tested on real API responses; LLM and GitHub faked at the HTTP boundary | 225 |
+| Unit + integration (API) | pytest against a real Postgres + pgvector; parsers tested on real API responses; LLM and GitHub faked at the HTTP boundary | 228 |
 | Unit (web) | Vitest for outreach rules (daily cap, follow-ups, do-not-contact) | 9 |
 | End-to-end | Playwright on desktop and phone viewports against the real built app, real API and a seeded database (hashing embedder, no LLM key, so runs are offline and repeatable) | 10 |
 | Contract | OpenAPI schema → generated TypeScript types; CI fails if they drift | — |

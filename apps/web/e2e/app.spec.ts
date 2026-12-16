@@ -65,6 +65,13 @@ test("resume → matches → fit → draft → tracker", async ({ page }) => {
   await body.fill(original);
   await expect(gmail).toHaveAttribute("aria-disabled", "false");
 
+  // Claims the resume doesn't back are named, and block sending too.
+  await body.fill(original.replace("\n\n", "\n\nI'm a senior engineer with 9 years of Rust.\n\n"));
+  await expect(page.getByText(/Not in your resume or code: senior, Rust, 9 years/)).toBeVisible();
+  await expect(gmail).toHaveAttribute("aria-disabled", "true");
+  await body.fill(original);
+  await expect(gmail).toHaveAttribute("aria-disabled", "false");
+
   // Save, then track it.
   await page.getByRole("button", { name: "Save to tracker" }).click();
   await expect(page).toHaveURL(/\/app\/outreach$/);

@@ -32,6 +32,7 @@ from app.modules.outreach.draft import (
     draft_email,
     lint_draft,
     template_draft,
+    unbacked_claims,
 )
 from tests.fake_github import FakeLLM
 from tests.test_matching import world  # noqa: F401  (fixture)
@@ -257,6 +258,19 @@ def test_draft_and_review_endpoints(client: TestClient, db: Session) -> None:
     assert review["decision"]["choice"] != "send"  # lint failures block sending
     assert any(not c["ok"] for c in review["checks"])
 
+    boast = {
+        "job_id": str(job.id),
+        "subject": "Backend intern",
+        "body": draft["body"].replace("Hi Ada,", "Hi Ada,\n\nI'm a senior engineer, top 1%."),
+        "contact": payload["contact"],
+        "sender": payload["sender"],
+    }
+    checks = {
+        c["id"]: c for c in client.post("/api/v1/outreach/review", json=boast).json()["checks"]
+    }
+    assert checks["claims"]["ok"] is False and "senior" in checks["claims"]["detail"]
+    assert {c["id"]: c for c in draft["checks"]}["claims"]["ok"]  # the template claims nothing new
+
     nobody = {**payload, "sender": {"name": "Asha"}}
     assert client.post("/api/v1/outreach/draft", json=nobody).status_code == 422
 
@@ -299,3 +313,43 @@ def test_proof_check_accepts_a_resume_line_quoted_mid_sentence() -> None:
     )
     checks = {c.id: c.ok for c in lint_draft("Backend intern at Acme", body, ctx)}
     assert checks["proof"]  # case and spacing differ, the words are the same
+
+
+# ---------- claims the sender can't back ----------
+
+CLAIMS_CTX = replace(
+    CTX,
+    held_skills={"FastAPI", "PostgreSQL", "Docker", "Python"},
+    facts="Cut test time by 40% with pytest fixtures. Python service with PostgreSQL.",
+)
+
+
+def test_claims_not_in_the_resume_or_code_are_flagged() -> None:
+    body = (
+        "Hi Ada,\n\nI'm a senior CS student with 5 years of Python and strong Kubernetes "
+        "skills. I cut test time by 40% and served 9,000 users with FastAPI.\n\n"
+        "Would you be open to a short chat?\n\nAsha"
+    )
+    assert unbacked_claims(body, CLAIMS_CTX) == [
+        "senior",
+        "strong",
+        "Kubernetes",
+        "5 years",
+        "9,000",
+    ]
+    check = {c.id: c for c in lint_draft("Backend intern at Acme", body, CLAIMS_CTX)}["claims"]
+    assert not check.ok and "senior" in check.detail and "9,000" in check.detail
+
+
+def test_what_the_job_asks_for_and_verbatim_quotes_are_not_claims() -> None:
+    body = (
+        "Hi Ada,\n\nThe Backend Engineer Intern role at Acme asks for Kubernetes, which you "
+        'run at scale. My resume says "Cut test time by 40% with pytest fixtures." and I '
+        "built a FastAPI service with PostgreSQL.\n\nWould a 10-minute chat work?\n\nAsha"
+    )
+    assert unbacked_claims(body, CLAIMS_CTX) == []
+
+
+def test_template_drafts_make_no_unbacked_claims() -> None:
+    d = template_draft(CLAIMS_CTX)
+    assert unbacked_claims(d.body, CLAIMS_CTX) == []
