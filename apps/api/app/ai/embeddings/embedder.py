@@ -109,6 +109,8 @@ def warm_up() -> None:
 def get_embedder() -> Embedder:
     """One model instance per process (loading takes ~1 s and ~100 MB of RAM)."""
     s = get_settings()
+    if s.embedding_backend == "hashing":
+        return HashingEmbedder(s.embedding_dimensions)
     return FastEmbedEmbedder(
         s.embedding_model,
         s.embedding_dimensions,

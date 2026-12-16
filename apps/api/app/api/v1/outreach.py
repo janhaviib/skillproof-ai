@@ -23,10 +23,10 @@ from app.models.job import Job, JobSkill
 from app.modules.job_intelligence.ingest import BoardConfig, load_board_configs
 from app.modules.matching.ranker import STATUS_ORDER, CandidateSkills, load_candidate
 from app.modules.outreach.contacts import (
+    cached_github_people,
     company_domains,
     email_patterns,
     emails_in_posting,
-    github_people,
 )
 from app.modules.outreach.decide import Decision, Judge, LLMJudge
 from app.modules.outreach.draft import (
@@ -109,7 +109,7 @@ def contacts(
     found = emails_in_posting(job.description or "", job.company_name)
     org = board.github_org if board else None
     if org:
-        found += github_people(gh, org)
+        found += cached_github_people(gh, org)
     if body.person and domains:
         found += email_patterns(body.person.first_name, body.person.last_name, domains[0])
     unique = list({c.email: c for c in reversed(found)}.values())[::-1]  # first source wins

@@ -50,3 +50,10 @@ def db() -> Iterator[Session]:
 @pytest.fixture
 def embedder() -> HashingEmbedder:
     return HashingEmbedder()
+
+
+@pytest.fixture(autouse=True)
+def _clean_rate_limits() -> Iterator[None]:
+    yield
+    with engine.begin() as conn:
+        conn.execute(text("TRUNCATE rate_limit_hits"))

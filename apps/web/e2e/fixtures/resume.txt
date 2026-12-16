@@ -1,0 +1,17 @@
+Asha Rao
+asha@example.com | github.com/asha-codes
+
+SKILLS
+Python, FastAPI, Docker, Kubernetes, React, TypeScript
+
+EXPERIENCE
+Backend Intern, Acme (2025)
+- Built REST endpoints in FastAPI and PostgreSQL serving 2,000 requests a day
+- Cut test time by 40% with pytest fixtures and GitHub Actions CI
+
+PROJECTS
+- SkillProof: hybrid search over 5,000 jobs with pgvector and embeddings, deployed with Docker
+- Chat app in React and TypeScript with WebSockets
+
+EDUCATION
+B.Tech Computer Engineering, VIT Pune

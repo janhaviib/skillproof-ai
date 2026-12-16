@@ -12,6 +12,8 @@ verification; they are deliberately not used, so the app stays free to run.
 
 import logging
 import re
+import threading
+import time
 import unicodedata
 from dataclasses import dataclass
 from urllib.parse import urlparse
@@ -151,3 +153,27 @@ def github_people(gh: GitHubClient, org: str, limit: int = 15) -> list[Contact]:
     order = {"leadership": 0, "recruiting": 1, "engineering": 2, "unknown": 3}
     people.sort(key=lambda c: order[c.role])
     return people
+
+
+# GitHub lookups cost one request per member, so cache each org's result for a day. Public
+# membership changes rarely, and this keeps a shared token far from its hourly limit.
+CACHE_SECONDS = 24 * 3600
+_cache: dict[str, tuple[float, list[Contact]]] = {}
+_cache_lock = threading.Lock()
+
+
+def cached_github_people(gh: GitHubClient, org: str, limit: int = 15) -> list[Contact]:
+    key = org.lower()
+    with _cache_lock:
+        hit = _cache.get(key)
+        if hit and time.monotonic() - hit[0] < CACHE_SECONDS:
+            return hit[1]
+    people = github_people(gh, org, limit)
+    with _cache_lock:
+        _cache[key] = (time.monotonic(), people)
+    return people
+
+
+def clear_cache() -> None:
+    with _cache_lock:
+        _cache.clear()

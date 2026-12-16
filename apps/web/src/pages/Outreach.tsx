@@ -480,6 +480,7 @@ function Composer({ jobId, jobTitle, company, contact }: { jobId: string; jobTit
             {contact && !blocker ? (
               <a
                 href={ready ? gmailComposeUrl(contact.email, subject, body) : undefined}
+                role="link"
                 target="_blank"
                 rel="noreferrer"
                 aria-disabled={!ready}

@@ -39,6 +39,8 @@ class Settings(BaseSettings):
     rate_limits: bool = False
     analyses_per_hour: int = 6
     agent_messages_per_hour: int = 40
+    # memory: per instance, exact (one instance). postgres: shared by every instance.
+    rate_limit_backend: Literal["memory", "postgres"] = "memory"
     resumes_per_hour: int = 30
     outreach_per_hour: int = 30  # contact lookups + drafts; each may call GitHub or the LLM
     # Who judges drafts: "llm" (the configured LLM, free on Groq) or "rules" (no model).
@@ -60,6 +62,9 @@ class Settings(BaseSettings):
     http_max_retries: int = 3
 
     # Embeddings (Day 2). bge-small-en-v1.5: 384 dims, MIT license, ~67 MB quantized ONNX.
+    # "hashing": a deterministic stand-in with no model download, for end-to-end tests and
+    # offline demos. Search quality is poor with it; never use it in production.
+    embedding_backend: Literal["fastembed", "hashing"] = "fastembed"
     embedding_model: str = "BAAI/bge-small-en-v1.5"
     embedding_dimensions: int = 384
     # BGE's recommended instruction for short search queries (passages get no prefix).
