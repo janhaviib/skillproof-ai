@@ -73,8 +73,8 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
         "get_profile",
         "The candidate's skills as evidenced by their analysed GitHub repositories. Each skill "
         "has a status ('demonstrated' = seen in source or tests, 'detected' = only declared in "
-        "config/manifests), a confidence and evidence items with an evidence_id and a permalink "
-        "to the exact lines. Call this before saying anything about the candidate's skills.",
+        "config/manifests), a confidence and evidence items with an evidence_id and the file and "
+        "lines it points to. Call this before saying anything about the candidate's skills.",
         {},
     ),
     _tool(
@@ -207,7 +207,6 @@ class CareerTools:
                         "evidence_id": str(e.id),
                         "where": f"{e.repository}/{e.path}:{e.line_start}-{e.line_end}",
                         "type": e.evidence_type,
-                        "permalink": e.permalink,
                     }
                     for e in s.evidence[:2]
                 ],

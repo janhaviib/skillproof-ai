@@ -20,6 +20,7 @@ from app.integrations.llm import factory
 from app.integrations.llm.base import LLMError
 from app.integrations.llm.openai_compat import (
     OMITTED_RESULT,
+    SHORTENED_NOTE,
     OpenAICompatChat,
     OpenAICompatClient,
     OpenAICompatLLM,
@@ -280,6 +281,28 @@ def test_budget_compacts_old_tool_results_but_keeps_the_current_round() -> None:
     assert json.dumps(history) == before  # the stored history is untouched
     body = requests[0]["body"]
     assert estimate_tokens(body) + body["max_tokens"] <= 7_000
+
+
+def test_an_oversized_current_round_is_shortened_not_refused() -> None:
+    client, requests, _ = server(completion("done"))
+    client.token_budget = 7_000
+    chat = OpenAICompatChat(client, "openai/gpt-oss-120b")
+    history = [
+        {"role": "user", "content": "which job first?"},
+        {"role": "assistant", "content": [
+            {"type": "tool_use", "id": "p", "name": "get_profile", "input": {}},
+            {"type": "tool_use", "id": "m", "name": "match_jobs", "input": {}}]},
+        {"role": "user", "content": [
+            {"type": "tool_result", "tool_use_id": "p", "content": "p" * 9_000},
+            {"type": "tool_result", "tool_use_id": "m", "content": "m" * 9_000}]},
+    ]  # fmt: skip
+    chat.chat(system="s", tools=TOOL_DEFINITIONS, messages=history)
+
+    body = requests[0]["body"]
+    assert estimate_tokens(body) + body["max_tokens"] <= 7_000
+    tools = [m["content"] for m in body["messages"] if m["role"] == "tool"]
+    assert all(t.endswith(SHORTENED_NOTE) for t in tools)  # both cut, the start kept
+    assert tools[0].startswith("p" * 800) and tools[1].startswith("m" * 800)
 
 
 def test_a_request_that_cannot_fit_is_not_sent() -> None:

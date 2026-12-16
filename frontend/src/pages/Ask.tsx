@@ -103,17 +103,23 @@ export function Ask() {
       })),
   });
 
+  // One question at a time per conversation. A ref, not ask.isPending: two calls in the same
+  // tick (React StrictMode runs effects twice in development) would both see isPending false.
+  const inFlight = useRef(false);
   const send = (text: string) => {
     const question = text.trim();
-    if (!question || ask.isPending) return;
+    if (!question || inFlight.current) return;
+    inFlight.current = true;
     setDraft("");
-    ask.mutate(question);
+    ask.mutate(question, { onSettled: () => (inFlight.current = false) });
   };
 
   // Arriving from a suggested prompt elsewhere (?q=...): ask it once.
   const fromLink = params.get("q");
+  const askedFromLink = useRef<string | null>(null);
   useEffect(() => {
-    if (fromLink) {
+    if (fromLink && askedFromLink.current !== fromLink) {
+      askedFromLink.current = fromLink;
       setParams({}, { replace: true });
       send(fromLink);
     }

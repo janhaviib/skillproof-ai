@@ -52,6 +52,10 @@ MIN_ANSWER_TOKENS = 1024
 # token; erring low on characters per token keeps requests under the provider's limit).
 CHARS_PER_TOKEN = 3.0
 OMITTED_RESULT = "[omitted to fit the free tier's token limit: this result was shown earlier]"
+SHORTENED_NOTE = (
+    "\n[cut short to fit the free tier's token limit; ask for fewer results to see all]"
+)
+MIN_KEPT_CHARS = 800
 
 
 def estimate_tokens(payload: dict[str, Any]) -> int:
@@ -391,7 +395,7 @@ def compact_tool_results(payload: dict[str, Any], fits: Any) -> dict[str, Any]:
 
     Only the copy sent to the model changes: the stored conversation and the citation checks
     keep every result. Results after the last assistant message (the round the model is
-    answering now) are never removed.
+    answering now) are never removed; if they alone are too large, the longest are shortened.
     """
     messages = [dict(m) for m in payload["messages"]]
     last_assistant = max(
@@ -407,6 +411,20 @@ def compact_tool_results(payload: dict[str, Any], fits: Any) -> dict[str, Any]:
         if fits(compacted):
             break
         messages[i]["content"] = OMITTED_RESULT
+    # Last resort: one round's results alone are too large (say a full profile plus 15 matches).
+    # Shorten the largest current results, keeping their start, rather than refuse to answer.
+    current = [i for i, m in enumerate(messages) if i > last_assistant and m["role"] == "tool"]
+    while not fits(compacted):
+        longest = max(current, key=lambda i: len(messages[i]["content"]), default=None)
+        if longest is None:
+            break
+        text = messages[longest]["content"]
+        body = text.removesuffix(SHORTENED_NOTE)
+        if len(body) <= MIN_KEPT_CHARS:
+            break
+        messages[longest]["content"] = (
+            body[: max(MIN_KEPT_CHARS, len(body) * 3 // 4)] + SHORTENED_NOTE
+        )
     return compacted
 
 
