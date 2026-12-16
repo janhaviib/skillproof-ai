@@ -340,3 +340,70 @@ proxy header only when `TRUST_PROXY_HEADERS` is set. Error details stay in logs.
 database URLs (`postgres://`, `postgresql://`) are converted to the psycopg driver.
 **Trade-offs:** the free service sleeps after 15 minutes without visitors and takes about a
 minute to wake; in-memory limits reset on restart and would not hold across instances.
+
+## D26. Resume upload: stateless, with weaker credit than code (level-up)
+
+**Choice:** `POST /resume/analyze` parses PDF (pypdf), DOCX (stdlib zip + XML) or text in
+memory, finds catalogue skills, and returns the analysis; nothing is stored. Matching and
+per-job fit take the analysis back from the client. A skill used in a bullet is
+**described** (credit 0.5), one only in a skills list is **listed** (0.3), against
+**demonstrated** 1.0 and **detected** 0.6 from code. With a GitHub login too, the stronger
+status wins per skill.
+**Why:** a resume is a claim, code is evidence; the ranking should say so. Keeping the file off
+the server avoids storing personal data at all. Limits (2 MB, 6 pages, 30k characters, 5 MB of
+DOCX XML) stop zip bombs and huge uploads. Scanned PDFs get a clear "no text" error rather
+than an empty profile.
+**Fit view:** per job, coverage of the required skills and three kinds of advice: *missing*
+(learn it), *show* (you only list it, so add a bullet), *name it* (you used it but never said
+the word the job uses).
+
+## D27. Supervised outreach, not automated mass email (level-up)
+
+**Asked for:** an agent that writes and sends thousands of cold emails a day.
+**Choice:** a supervised flow. For one job: find 1–3 public contacts, draft one email grounded
+in your proven skills, have a judge review it, and **you** open it in your own Gmail and press
+send. A tracker enforces a daily cap (15), one email per person per job, one follow-up after 5
+business days, and a do-not-contact list (addresses or whole domains).
+**Why:** unsolicited bulk email from a personal account breaks CAN-SPAM, GDPR and India's DPDP
+Act expectations, gets the Gmail account rate-limited or suspended within days, and makes the
+student look like spam to exactly the companies they want. Reply rates for specific,
+proof-linked notes are far higher than for volume. The server never sends mail, so the
+product cannot be turned into a spam cannon.
+
+## D28. Contacts from public sources only (level-up)
+
+**Choice:** three sources, each labelled in the UI: (1) addresses printed in the job post;
+(2) public members of the company's GitHub org who chose to publish an email (noreply
+addresses dropped); (3) name-and-domain pattern guesses marked *unverified*, never on
+personal domains (gmail.com etc.). Org lookups are cached for 24 hours.
+**Why:** free, within each source's terms, and honest about certainty. Paid enrichment APIs
+(and LinkedIn scraping) were ruled out by the free-only constraint and by their terms.
+
+## D29. A decision layer: probabilities from a judge, the threshold in code (level-up)
+
+**Choice:** `decide(judge, question, choices, ctx, threshold, fallback, backup)`. A judge
+returns a probability for each fixed choice (`send`, `revise`, `dont_send`); code normalises
+them, applies the threshold (0.6), and falls back to a rule judge if the LLM fails or returns
+nonsense. Deterministic lint checks run first (subject length, word count, placeholders, spam
+phrases, links only to your own proof, a specific detail, a question); **any failed check
+means the answer is never "send"**, whatever the model says.
+**Why:** this is the useful core of "decision model" products: a calibrated-looking
+distribution over a small set of actions, with the cut-off owned by code, logged and
+testable. It works with the free LLM or with no LLM at all.
+
+## D30. Monorepo (Bun + Turborepo) and a new look (level-up)
+
+**Monorepo:** `apps/api` (Python, uv), `apps/web` (React), `packages/api-types` (TypeScript
+types generated from the FastAPI OpenAPI schema). Bun workspaces install; Turborepo runs
+`lint`, `typecheck`, `test` and `build` across packages with caching. The Python app keeps uv;
+its `package.json` only wraps uv so Turbo can schedule it. CI regenerates the types and fails
+on drift, so the web app cannot silently fall out of step with the API.
+**Design (supersedes D24's look):** the editorial style read as generic. The new style is
+bold and consumer: a cream and ink palette, Bricolage Grotesque for display, Geist for text,
+"sticker" cards with a solid offset shadow, and colours with one meaning each (mint = proven,
+sun = worth learning, coral = action, lilac = info). Motion is small and respects reduced
+motion.
+**End-to-end tests:** Playwright drives the built app on desktop and phone viewports against
+the real API and a seeded database (`app.seed_demo`, hashing embedder, no LLM key), so the
+whole path — resume → matches → fit → draft → judge → tracker → do-not-contact — is tested
+offline and repeatably in CI.

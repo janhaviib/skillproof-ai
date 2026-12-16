@@ -38,14 +38,7 @@ class RateLimiter:
             while hits and now - hits[0] >= WINDOW_SECONDS:
                 hits.popleft()
             if len(hits) >= per_hour:
-                retry = max(1, int(WINDOW_SECONDS - (now - hits[0])) + 1)
-                minutes = max(1, round(retry / 60))
-                raise HTTPException(
-                    429,
-                    f"limit reached: {per_hour} per hour on this free demo. "
-                    f"Try again in about {minutes} min, or run SkillProof locally (no limits).",
-                    headers={"Retry-After": str(retry)},
-                )
+                raise _too_many(per_hour, max(1, int(WINDOW_SECONDS - (now - hits[0])) + 1))
             hits.append(now)
 
     def reset(self) -> None:

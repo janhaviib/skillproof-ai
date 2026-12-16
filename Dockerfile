@@ -34,9 +34,12 @@ USER appuser
 RUN uv run --no-sync python -c "from app.ai.embeddings.embedder import get_embedder; get_embedder()"
 
 # Public deployment: serve the web app, limit shared quota per visitor, trust the host's proxy.
+# Limits are counted in Postgres, so they survive the free instance sleeping and hold across
+# instances if the service is ever scaled out.
 ENV APP_ENV=production \
     STATIC_DIR=/srv/apps/web/dist \
     RATE_LIMITS=true \
+    RATE_LIMIT_BACKEND=postgres \
     TRUST_PROXY_HEADERS=true \
     PORT=10000
 # Fit a free 512 MB instance (measured: 316 MB idle, 457 MB peak under bursts of 60 requests):

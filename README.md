@@ -3,10 +3,14 @@
 An AI career agent for students and early-career developers. It reads your GitHub projects,
 builds a skill profile where **every skill points to evidence in your code**, and matches you
 to real, current jobs with **ranking you can inspect** ("matched because…, missing…").
+No GitHub yet? **Upload a resume** instead. Then **reach out**: find public contacts for a
+role, get a short email grounded in your proven skills, checked by a judge, and send it
+yourself from Gmail.
 
 **Live app: <https://skillproof-2j9l.onrender.com>** (free tier: the first visit after 15
 idle minutes takes about a minute to wake up)
-· [Evals](#evals-measured-not-assumed) · [Design decisions](docs/decisions.md) · [Demo script](docs/demo.md)
+· [Evals](#evals-measured-not-assumed) · [Design decisions](docs/decisions.md) · [System design](docs/system-design.md)
+· [Demo script](docs/demo.md) · [Roadmap](docs/roadmap.md) · [Free domains](docs/domains.md)
 
 ![A match opened: the score broken into skills, role fit, level and freshness, with the job's own words and a link to the code that proves each skill](docs/screenshots/match-breakdown.jpg)
 
@@ -67,11 +71,27 @@ sources, measured quality, a web app, and a free deployment. See [the plan](docs
     login), schemas are strict, bad inputs come back as readable errors, job text is treated
     as data not instructions, and a step limit bounds cost. A crash mid-loop is repaired on
     the next message; a failed model call never leaves a half-written history.
+- **Resume upload and matcher:** drop a PDF, DOCX or text resume. It is parsed in memory and
+  never stored. Skills used in a bullet count as *described*, skills only in a list as
+  *listed*, both weaker than code. You get six resume checks (contact, links, sections,
+  numbers, length, show-don't-list), ranked matches, and for any job a **fit view**: coverage
+  of its required skills plus fixes (*learn it*, *show it*, *name it the way the job does*).
+  With a GitHub login as well, the stronger evidence wins per skill.
+- **Supervised outreach:** for a job, find up to a few **public** contacts (addresses in the
+  post, people who published an email on the company's GitHub org, and clearly labelled
+  pattern guesses), draft an email from your proof, and see a **verdict** from the decision
+  layer. You open it in your own Gmail; nothing is sent by the server. A tracker keeps a
+  daily cap of 15, one email per person per job, a follow-up after 5 business days, and a
+  do-not-contact list. Why not mass email: [D27](docs/decisions.md).
+- **Decision layer:** a judge (the free LLM, or rules with no LLM) returns probabilities for
+  `send` / `revise` / `dont_send`; code applies the threshold, and any failed lint check
+  (spam phrases, placeholders, links that aren't yours, no question) blocks sending.
 - **API:** `POST /jobs/search`, browse and filter jobs, `POST /profiles/github`,
   `GET /analysis/{id}`, `GET /profiles/{login}/skills`, `GET /profiles/{login}/matches`,
   `GET /profiles/{login}/skill-gaps`, `POST /agent/conversations`,
-  `POST /agent/conversations/{id}/messages`, health and readiness checks.
-- **Web app** (`frontend/`): enter a GitHub username, watch the analysis, then browse ranked
+  `POST /agent/conversations/{id}/messages`, `POST /resume/{analyze,matches,fit}`,
+  `POST /outreach/{contacts,draft,review}`, health and readiness checks.
+- **Web app** (`apps/web`): enter a GitHub username or upload a resume, watch the analysis, then browse ranked
   matches (open any role to see how its score adds up and the code behind each skill), what
   to learn next, your evidence, job search with a switch between keyword, meaning and hybrid,
   and the career agent, whose answers read like an article with numbered, checked sources.
@@ -82,8 +102,11 @@ sources, measured quality, a web app, and a free deployment. See [the plan](docs
   Per-visitor limits protect the shared free quotas. How to: [docs/deploy.md](docs/deploy.md).
 - **Evals:** labelled search queries, labelled job postings and agent scenarios, run with one
   command; results below.
-- **Quality:** 192 backend tests (parsers tested on real API responses; ingestion, embeddings and search
-  tested on a real Postgres + pgvector), ruff, mypy, and CI on every push.
+- **Quality:** 221 backend tests (parsers tested on real API responses; ingestion, embeddings and
+  search tested on a real Postgres + pgvector), 9 web unit tests, and 10 Playwright end-to-end
+  tests on desktop and phone that drive the real app from resume upload to the outreach
+  tracker. Ruff, mypy, TypeScript, and CI on every push; generated API types must match the
+  OpenAPI schema.
 - **Honest notes:** what search still gets wrong, and why, is in
   [docs/search-quality-notes.md](docs/search-quality-notes.md).
 
@@ -174,7 +197,9 @@ username ─▶ repos ─▶ pin commit SHA ─▶ pick files ─▶ redact secr
 | LLM | Provider-neutral interface. **Free by default:** Groq (`openai/gpt-oss-120b`) or Ollama (local) through one OpenAI-compatible adapter. Optional: Claude (`claude-opus-5-5`) via the `anthropic` SDK |
 | Packaging | uv (`pyproject.toml` + `uv.lock`) |
 | Web | React 19 + TypeScript, Vite, Tailwind CSS v4, TanStack Query, React Router |
-| Quality | pytest, ruff, mypy, Vitest, GitHub Actions; evals in `app/evals` |
+| Monorepo | Bun workspaces + Turborepo; `packages/api-types` generated from the OpenAPI schema |
+| Decisions | Judge → probabilities over fixed choices → threshold and rule fallback in code |
+| Quality | pytest, ruff, mypy, Vitest, Playwright, GitHub Actions; evals in `app/evals` |
 | Hosting (free) | Render (Docker, `render.yaml`), Neon Postgres, GitHub Actions for the daily refresh |
 
 Why these choices: [docs/decisions.md](docs/decisions.md).
@@ -236,43 +261,53 @@ uv run ruff check .
 uv run mypy app
 ```
 
+End-to-end tests (Playwright) build the app, migrate and seed a separate database
+(`skillproof_e2e`, create it once with the `vector` extension), and drive the real app on
+desktop and phone sizes. No LLM key is needed:
+
+```powershell
+bunx --cwd apps/web playwright install chromium   # once
+bun run e2e
+```
+
 (On macOS/Linux, use `cp .env.example .env` instead of `Copy-Item`.)
 
 ## Project layout
 
 ```
-backend/
-  app/
-    api/v1/                    HTTP routes (thin: validate, call, return)
-    core/                      settings, JSON logging
-    db/                        engine and sessions
-    models/                    SQLAlchemy tables
-    schemas/                   Pydantic request/response shapes
-    repositories/              database queries
-    integrations/job_sources/  Greenhouse and Lever API clients
-    integrations/github/       read-only GitHub client (2 API calls per repo)
-    integrations/llm/          provider-neutral LLM interface: Groq/Ollama (OpenAI-compatible), Claude
-    modules/job_intelligence/  normalization, ingestion, embedding pipeline
-    modules/developer_intelligence/  file selection, manifest rules, LLM extraction, analysis
-    modules/skill_evidence/    skill catalogue, implications, finding skills in job text
-    ai/embeddings/             embedding model interface (+ a fake for tests)
-    ai/retrieval/              hybrid search and rank fusion
-    modules/matching/          ranking with score breakdown, skill gaps
-    modules/agent/             career agent: tools, tool-calling loop, memory, citation checks
-    ingest_cli.py              `python -m app.ingest_cli [--embed]`
-    embed_cli.py               `python -m app.embed_cli [--reembed]`
-    analyze_cli.py             `python -m app.analyze_cli <username> [--repo o/r] [--no-llm]`
-    job_skills_cli.py          `python -m app.job_skills_cli [--llm --limit N]`
-    agent_cli.py               `python -m app.agent_cli <username>`: chat in the terminal
-  migrations/                  Alembic
-  tests/                       fixtures are real API responses
-    evals/                     `python -m app.evals {search,extraction,agent,all}`
-frontend/                      the web app (React + TypeScript)
-Dockerfile                     the whole app in one image (deployment)
-render.yaml                    the live service (Render Blueprint)
-data/evals/                    labelled queries, postings and agent scenarios
-data/sources/companies.yaml    which job boards to index
-docs/                          plan, design decisions, deploy guide, demo script
+apps/
+  api/                           Python, FastAPI (uv; package.json only wraps uv for Turborepo)
+    app/
+      api/v1/                    HTTP routes (thin: validate, call, return)
+      core/                      settings, JSON logging, rate limits (memory or Postgres)
+      db/  models/  schemas/  repositories/
+      integrations/job_sources/  Greenhouse and Lever API clients
+      integrations/github/       read-only GitHub client
+      integrations/llm/          provider-neutral LLM interface: Groq/Ollama (OpenAI-compatible), Claude
+      modules/job_intelligence/  normalization, ingestion, embedding pipeline
+      modules/developer_intelligence/  file selection, manifest rules, LLM extraction, analysis
+      modules/skill_evidence/    skill catalogue, implications, finding skills in job text
+      modules/matching/          ranking with score breakdown, skill gaps
+      modules/resume/            parse PDF/DOCX/text, resume profile and checks, per-job fit
+      modules/outreach/          public contacts, grounded drafts + lint, decision layer
+      modules/agent/             career agent: tools, tool-calling loop, memory, citation checks
+      ai/embeddings/  ai/retrieval/   embedding models, hybrid search and rank fusion
+      evals/                     `python -m app.evals {search,extraction,agent,all}`
+      *_cli.py, seed_demo.py     command-line entry points
+    migrations/                  Alembic
+    tests/                       fixtures are real API responses
+  web/                           React + TypeScript app
+    src/pages/                   Landing, Overview, Matches, Resume, Outreach, Learn, Proof, Search, Ask
+    src/lib/outreach.ts          tracker rules: daily cap, follow-ups, do-not-contact
+    e2e/                         Playwright specs (desktop + phone)
+packages/
+  api-types/                     TypeScript types generated from the API's OpenAPI schema
+Dockerfile                       the whole app in one image (deployment)
+render.yaml                      the live service (Render Blueprint)
+turbo.json, package.json         Turborepo tasks and Bun workspaces
+data/evals/                      labelled queries, postings and agent scenarios
+data/sources/companies.yaml      which job boards to index (+ company domain and GitHub org)
+docs/                            plan, decisions, system design, roadmap, domains, deploy, demo
 ```
 
 ## Data sources
@@ -286,8 +321,10 @@ link to the original posting, and jobs removed from a board are marked expired.
 
 - **No accounts.** A GitHub username is the session, so anyone can view a public profile's
   matches or clear its agent memories. Next: GitHub OAuth, which also allows private repos.
-- **One instance.** Rate limits and background analysis live in the process. Next: a job queue
-  and limits in Postgres, then more than one instance.
+- **One instance.** Rate limits are now in Postgres (shared across instances), but GitHub
+  analysis still runs in a background thread. Next: a Postgres-backed job queue and a worker;
+  see [docs/system-design.md](docs/system-design.md).
+- **Outreach tracker lives in your browser.** Clearing site data clears it. Next: accounts.
 - **Evals are small.** 22 search queries and 11 labelled postings; labels by one judge. Next:
   more queries, real users' clicks as labels, then a query-dependent fusion weight.
 - **22 company boards.** Next: more Greenhouse/Lever boards and Ashby, chosen with users.
