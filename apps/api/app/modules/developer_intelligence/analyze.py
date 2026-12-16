@@ -26,13 +26,13 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import PurePosixPath
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, exists, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.integrations.github.client import GitHubClient, GitHubEmptyRepo, RepoInfo, permalink
-from app.integrations.llm.base import LLMClient, LLMError
+from app.integrations.llm.base import LLMClient, LLMError, LLMTruncated
 from app.models.profile import (
     AnalysisRun,
     Candidate,
@@ -223,6 +223,54 @@ def llm_claims(
     return claims, result.summary, (result.usage.input_tokens, result.usage.output_tokens)
 
 
+def fewer_files(files: list[SentFile]) -> list[SentFile] | None:
+    """About half the text, keeping the selection order (configs first) and renumbering the
+    ids the model cites. None when there is nothing left to drop."""
+    if len(files) < 2:
+        return None
+    budget = sum(len(f.text) for f in files) // 2
+    kept: list[SentFile] = []
+    total = 0
+    for f in files:
+        if kept and total + len(f.text) > budget:
+            continue
+        total += len(f.text)
+        kept.append(SentFile(len(kept) + 1, f.path, f.kind, f.text, f.line_count))
+    return kept if len(kept) < len(files) else kept[:-1]
+
+
+def llm_claims_fitting(
+    llm: LLMClient, repo: RepoInfo, files: list[SentFile], outcome: RepoOutcome
+) -> tuple[list[Claim], str | None, tuple[int, int]]:
+    """The LLM pass; if its answer runs out of room, try once more with about half the code."""
+    try:
+        return llm_claims(llm, repo, files, outcome)
+    except LLMTruncated:
+        smaller = fewer_files(files)
+        if smaller is None:
+            raise
+        logger.info(
+            "answer cut off; reading fewer files",
+            extra={"repo": repo.full_name, "files": len(smaller)},
+        )
+        return llm_claims(llm, repo, smaller, outcome)
+
+
+def has_llm_evidence(db: Session, github_repo_id: int) -> bool:
+    """Whether an earlier run stored LLM evidence for this repository."""
+    return bool(
+        db.scalar(
+            select(
+                exists()
+                .where(SkillEvidence.evidence_id == RepositoryEvidence.id)
+                .where(RepositoryEvidence.repository_id == Repository.id)
+                .where(Repository.github_repo_id == github_repo_id)
+                .where(SkillEvidence.extractor == "llm")
+            )
+        )
+    )
+
+
 def _excerpt(f: SentFile, start: int, end: int) -> str:
     text = "\n".join(f.text.splitlines()[start - 1 : end])
     return text if len(text) <= EXCERPT_CHARS else text[: EXCERPT_CHARS - 1] + "…"
@@ -351,7 +399,8 @@ def run_analysis(
 
     # Phase A: all repositories at once from GitHub, then the rules. Seconds, not minutes.
     outcomes: list[RepoOutcome] = []
-    pending: list[tuple[Fetched, list[Claim], RepoOutcome]] = []
+    # (fetched, rule claims, outcome, whether the rule results are stored yet)
+    pending: list[tuple[Fetched, list[Claim], RepoOutcome, bool]] = []
     for got in fetch_all(gh, chosen):
         outcome = RepoOutcome(got.repo.full_name)
         outcomes.append(outcome)
@@ -366,43 +415,54 @@ def run_analysis(
         try:
             claims = rule_claims(got.files)
             outcome.rule_claims = len(claims)
-            store_repo(db, run, candidate, got.repo, got.sha, got.mix, None, claims)
-            db.commit()
+            ai_next = llm is not None and bool(got.files)
+            # On a re-read, keep the earlier AI evidence on screen until the new AI pass
+            # replaces it; storing rules only now would briefly un-prove those skills.
+            stored = not (ai_next and has_llm_evidence(db, got.repo.github_id))
+            if stored:
+                store_repo(db, run, candidate, got.repo, got.sha, got.mix, None, claims)
+                db.commit()
         except Exception as exc:  # noqa: BLE001 - one bad repo must not sink the others
             db.rollback()
             logger.exception("repository analysis failed", extra={"repo": got.repo.full_name})
             outcome.status, outcome.error = "failed", f"{type(exc).__name__}: {exc}"
             continue
-        if llm is not None and got.files:
+        if ai_next:
             outcome.status = "running"  # the LLM has yet to read it
-            pending.append((got, claims, outcome))
+            pending.append((got, claims, outcome, stored))
 
     if pending:
-        # The rule results are stored: the app can open while the LLM reads.
+        # The app can open now: every repository shows rule results or its earlier ones.
         run.status = "enriching"
         _set_stats(run, outcomes)
         db.commit()
 
     # Phase B: the LLM, one repository at a time (the free tier's per-minute limit).
-    assert llm is not None or not pending
-    for got, claims, outcome in pending:
+    for got, claims, outcome, stored in pending:
+        assert llm is not None
         outcome.status = "succeeded"
         try:
-            more, summary, (tin, tout) = llm_claims(llm, got.repo, got.files, outcome)  # type: ignore[arg-type]
+            more, summary, (tin, tout) = llm_claims_fitting(llm, got.repo, got.files, outcome)
             outcome.llm_claims = len(more)
             run.input_tokens += tin
             run.output_tokens += tout
             store_repo(db, run, candidate, got.repo, got.sha, got.mix, summary, claims + more)
-        except LLMError as exc:
-            # The rule results are already stored; the repo is partial, not lost.
-            db.rollback()
-            outcome.status = "partial"
-            outcome.error = f"{type(exc).__name__}: {exc}"
         except Exception as exc:  # noqa: BLE001 - one bad repo must not sink the others
             db.rollback()
-            logger.exception("LLM pass failed", extra={"repo": got.repo.full_name})
+            if not isinstance(exc, LLMError):
+                logger.exception("LLM pass failed", extra={"repo": got.repo.full_name})
+            # Keep the deterministic results: the repo is partial, not lost.
             outcome.status = "partial"
             outcome.error = f"{type(exc).__name__}: {exc}"
+            if not stored:
+                try:
+                    store_repo(db, run, candidate, got.repo, got.sha, got.mix, None, claims)
+                except Exception:  # noqa: BLE001
+                    db.rollback()
+                    logger.exception(
+                        "storing rule results failed", extra={"repo": got.repo.full_name}
+                    )
+                    outcome.status = "failed"
         _set_stats(run, outcomes)
         db.commit()
 

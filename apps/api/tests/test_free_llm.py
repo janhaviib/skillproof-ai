@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from app.ai.embeddings.embedder import HashingEmbedder
 from app.core.config import Settings
 from app.integrations.llm import factory
-from app.integrations.llm.base import LLMError
+from app.integrations.llm.base import LLMError, LLMTruncated
 from app.integrations.llm.openai_compat import (
     OMITTED_RESULT,
     SHORTENED_NOTE,
@@ -196,6 +196,15 @@ def test_extract_uses_strict_json_schema() -> None:
     assert body["response_format"]["json_schema"]["strict"] is True
     assert body["reasoning_effort"] == "low"  # gpt-oss on Groq
     assert body["max_tokens"] <= 4096  # free tiers count max_tokens against the budget
+
+
+def test_a_cut_off_answer_is_reported_at_once_not_resent() -> None:
+    """Resending the same request ends the same way and, on a free tier, costs another
+    minute of rate limit; the caller sends fewer files instead."""
+    client, requests, _ = server(completion('{"skills": ["Fast', finish="length"))
+    with pytest.raises(LLMTruncated):
+        OpenAICompatLLM(client, "openai/gpt-oss-120b").extract(system="s", user="u", schema=Skills)
+    assert len(requests) == 1
 
 
 def test_extract_falls_back_to_json_object_when_schema_mode_is_rejected() -> None:

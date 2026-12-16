@@ -23,6 +23,7 @@ from app.integrations.llm.base import (
     LLMInvalidOutput,
     LLMRefusal,
     LLMResult,
+    LLMTruncated,
     LLMUsage,
     T,
 )
@@ -119,8 +120,7 @@ class AnthropicLLM:
                 category = response.stop_details.category if response.stop_details else None
                 raise LLMRefusal(f"model declined the request (category: {category})")
             if response.stop_reason == "max_tokens":
-                last_error = "output hit max_tokens before finishing"
-                continue
+                raise LLMTruncated("output hit max_tokens before finishing")
 
             text = next((b.text for b in response.content if b.type == "text"), "")
             try:

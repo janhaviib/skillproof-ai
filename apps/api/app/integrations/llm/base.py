@@ -37,6 +37,11 @@ class LLMInvalidOutput(LLMError):
     """The model's output didn't validate against the schema, even after a retry."""
 
 
+class LLMTruncated(LLMInvalidOutput):
+    """The answer ran out of room before it finished. Sending the same request again ends the
+    same way, so callers should send less (fewer files) instead of retrying as is."""
+
+
 class LLMClient(Protocol):
     model: str
 

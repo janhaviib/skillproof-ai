@@ -36,6 +36,7 @@ from app.integrations.llm.base import (
     LLMInvalidOutput,
     LLMRefusal,
     LLMResult,
+    LLMTruncated,
     LLMUsage,
     T,
 )
@@ -277,8 +278,7 @@ class OpenAICompatLLM:
             if finish == "content_filter":
                 raise LLMRefusal("model declined the request (content filter)")
             if finish == "length":
-                last_error = "output hit max_tokens before finishing"
-                continue
+                raise LLMTruncated("output hit max_tokens before finishing")
             text = _FENCE.sub("", (choice.get("message") or {}).get("content") or "")
             try:
                 return LLMResult(output=schema.model_validate(json.loads(text)), usage=usage)

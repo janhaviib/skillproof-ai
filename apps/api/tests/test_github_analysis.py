@@ -15,10 +15,14 @@ from sqlalchemy.orm import Session
 from app.api.v1 import profiles as profiles_api
 from app.integrations.github.client import GitHubClient, TreeEntry, permalink
 from app.integrations.llm.anthropic_client import AnthropicLLM, strict_json_schema
-from app.integrations.llm.base import LLMInvalidOutput, LLMRefusal
+from app.integrations.llm.base import LLMInvalidOutput, LLMRefusal, LLMTruncated
 from app.main import app
 from app.models.profile import AnalysisRun, RepositoryEvidence, SkillEvidence
-from app.modules.developer_intelligence.analyze import get_or_create_candidate, run_analysis
+from app.modules.developer_intelligence.analyze import (
+    fewer_files,
+    get_or_create_candidate,
+    run_analysis,
+)
 from app.modules.developer_intelligence.extraction import (
     RepoExtraction,
     SentFile,
@@ -209,6 +213,13 @@ def test_anthropic_client_sends_schema_and_fallbacks_and_validates() -> None:
     assert "thinking" not in sent  # Opus 5.5 rejects disabling thinking; leave it adaptive
 
 
+def test_anthropic_client_reports_a_cut_off_answer_without_resending() -> None:
+    sdk, calls = _fake_sdk(_response('{"summary": "s', stop_reason="max_tokens"))
+    with pytest.raises(LLMTruncated):
+        AnthropicLLM("m", client=sdk).extract(system="s", user="u", schema=RepoExtraction)
+    assert len(calls) == 1
+
+
 def test_anthropic_client_retries_invalid_output_once() -> None:
     sdk, calls = _fake_sdk(_response('{"summary": 1}'), _response(GOOD))
     result = AnthropicLLM("m", client=sdk).extract(system="s", user="u", schema=RepoExtraction)
@@ -371,6 +382,67 @@ def test_empty_repositories_are_skipped_not_failed(db: Session) -> None:
     statuses = {r["full_name"]: r["status"] for r in run.stats["repositories"]}
     assert statuses == {"octo/todo-api": "succeeded", "octo/empty": "skipped"}
     assert run.status == "succeeded"
+
+
+def test_fewer_files_halves_the_text_keeps_order_and_renumbers() -> None:
+    files = [SentFile(i + 1, f"f{i}.py", "source_code", "x" * 100, 1) for i in range(6)]
+    smaller = fewer_files(files)
+    assert smaller is not None
+    assert [f.path for f in smaller] == ["f0.py", "f1.py", "f2.py"]
+    assert [f.file_id for f in smaller] == [1, 2, 3]
+    assert fewer_files(files[:1]) is None
+
+
+class CutOffOnceLLM(FakeLLM):
+    """Runs out of answer room on the first, larger request."""
+
+    def extract(self, *, system: str, user: str, schema: type[Any]) -> Any:
+        if not self.prompts:
+            self.prompts.append(user)
+            raise LLMTruncated("output hit max_tokens before finishing")
+        return super().extract(system=system, user=user, schema=schema)
+
+
+def test_a_cut_off_answer_is_retried_with_fewer_files(db: Session) -> None:
+    llm = CutOffOnceLLM(lambda prompt: {"summary": "s", "skills": []})
+    with FakeGitHub().client() as http:
+        run = run_analysis(db, _start(db), GitHubClient(http), llm, ["octo/todo-api"])
+    assert run.status == "succeeded"
+    assert len(llm.prompts) == 2 and len(llm.prompts[1]) < len(llm.prompts[0])
+
+
+def test_a_reread_keeps_earlier_ai_evidence_until_the_new_ai_pass(db: Session) -> None:
+    with FakeGitHub().client() as http:
+        run_analysis(
+            db, _start(db), GitHubClient(http), FakeLLM(scripted_answer), ["octo/todo-api"]
+        )
+    seen: dict[str, Any] = {}
+
+    def answer(prompt: str) -> dict[str, Any]:
+        profile = get_profile(db, "octo")
+        assert profile is not None
+        seen["proven"] = {s.name for s in profile.demonstrated}
+        return scripted_answer(prompt)
+
+    with FakeGitHub().client() as http:
+        run = run_analysis(db, _start(db), GitHubClient(http), FakeLLM(answer), ["octo/todo-api"])
+    assert seen["proven"] == {"FastAPI", "pytest"}  # still proven while the AI re-reads
+    assert run.status == "succeeded"
+
+
+def test_a_failed_reread_falls_back_to_fresh_rule_results(db: Session) -> None:
+    with FakeGitHub().client() as http:
+        run_analysis(
+            db, _start(db), GitHubClient(http), FakeLLM(scripted_answer), ["octo/todo-api"]
+        )
+    with FakeGitHub().client() as http:
+        run = run_analysis(
+            db, _start(db), GitHubClient(http), FakeLLM(fail=True), ["octo/todo-api"]
+        )
+    assert run.status == "partial"
+    profile = get_profile(db, "octo")
+    assert profile is not None and profile.demonstrated == []
+    assert any(s.name == "FastAPI" for s in profile.detected)
 
 
 def test_unknown_user_or_repo_fails_cleanly(db: Session) -> None:
