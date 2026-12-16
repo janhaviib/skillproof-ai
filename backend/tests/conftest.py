@@ -20,6 +20,7 @@ from alembic.config import Config  # noqa: E402
 from sqlalchemy import text  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
+from app.ai.embeddings.embedder import HashingEmbedder  # noqa: E402
 from app.db.session import SessionLocal, engine  # noqa: E402
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
@@ -41,4 +42,9 @@ def db() -> Iterator[Session]:
     yield session
     session.close()
     with engine.begin() as conn:
-        conn.execute(text("TRUNCATE jobs, ingestion_runs"))
+        conn.execute(text("TRUNCATE jobs, job_embeddings, ingestion_runs"))
+
+
+@pytest.fixture
+def embedder() -> HashingEmbedder:
+    return HashingEmbedder()

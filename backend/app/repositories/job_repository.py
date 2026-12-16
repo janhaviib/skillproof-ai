@@ -10,8 +10,9 @@ from app.models.job import Job
 from app.schemas.job import JobFilters
 
 
-def _filtered(filters: JobFilters) -> Any:
-    stmt = select(Job).where(Job.status == "active")
+def apply_filters(stmt: Any, filters: JobFilters) -> Any:
+    """Add the hard filters to any query that selects from Job. Expired jobs never match."""
+    stmt = stmt.where(Job.status == "active")
     if filters.work_mode:
         stmt = stmt.where(Job.work_mode.in_(filters.work_mode))
     if filters.employment_type:
@@ -28,7 +29,7 @@ def _filtered(filters: JobFilters) -> Any:
 
 
 def list_jobs(db: Session, filters: JobFilters, limit: int, offset: int) -> tuple[list[Job], int]:
-    stmt = _filtered(filters)
+    stmt = apply_filters(select(Job), filters)
     total = db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
     rows = db.scalars(
         stmt.order_by(Job.posted_at.desc().nulls_last(), Job.id).limit(limit).offset(offset)
@@ -38,3 +39,9 @@ def list_jobs(db: Session, filters: JobFilters, limit: int, offset: int) -> tupl
 
 def get_job(db: Session, job_id: uuid.UUID) -> Job | None:
     return db.get(Job, job_id)
+
+
+def get_jobs_by_ids(db: Session, ids: list[uuid.UUID]) -> dict[uuid.UUID, Job]:
+    if not ids:
+        return {}
+    return {j.id: j for j in db.scalars(select(Job).where(Job.id.in_(ids)))}

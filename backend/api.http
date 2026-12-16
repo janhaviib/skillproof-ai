@@ -1,0 +1,30 @@
+# Click "Send Request" above each request (VS Code REST Client extension).
+@base = http://localhost:8000/api/v1
+
+### Health
+GET {{base}}/health/ready
+
+### Browse: internships in India
+GET {{base}}/jobs?country=India&employment_type=internship&limit=5
+
+### Hybrid search
+POST {{base}}/jobs/search
+Content-Type: application/json
+
+{
+  "query": "python backend engineer",
+  "filters": {"country": "India"},
+  "limit": 5
+}
+
+### Same query, keyword only (compare the results)
+POST {{base}}/jobs/search
+Content-Type: application/json
+
+{"query": "python backend engineer", "filters": {"country": "India"}, "limit": 5, "mode": "keyword"}
+
+### Same query, semantic only
+POST {{base}}/jobs/search
+Content-Type: application/json
+
+{"query": "python backend engineer", "filters": {"country": "India"}, "limit": 5, "mode": "semantic"}

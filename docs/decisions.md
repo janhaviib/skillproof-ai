@@ -55,3 +55,44 @@ The ingestion function is already idempotent, so moving it onto a queue later is
 **Why:** Hybrid search needs full-text search, structured filters (location, experience)
 and vector similarity in one query. Keeping it all in one database avoids syncing two
 stores and lets one SQL query do filtering and ranking together.
+
+## D7. fastembed (ONNX) instead of sentence-transformers (Day 2)
+
+**Decision:** Run `BAAI/bge-small-en-v1.5` through fastembed (ONNX Runtime).
+**Why:** It's the same model with similar vectors, but no PyTorch: the install is about 100 MB
+instead of 1–2 GB, and it loads in about 1 s. That matters for deploying on a small, cheap
+instance. The spec named Sentence Transformers; this changes the runtime, not the model.
+**Model choice:** bge-small-en-v1.5 has 384 dimensions, an MIT license, a ~67 MB quantized
+file, and is strong for its size on retrieval benchmarks. The model sits behind an
+`Embedder` interface, so swapping it is a config change plus `embed_cli --reembed`.
+**Tests and CI:** They use a `HashingEmbedder` (no download, deterministic). It tests the
+plumbing; search quality is measured separately with evals.
+
+## D8. Hybrid retrieval with Reciprocal Rank Fusion (Day 2)
+
+**Decision:** Run Postgres full-text search and pgvector search separately (top 50 each,
+same filters), then merge with RRF: `score = Σ 1/(60 + rank)`.
+**Why:** Keyword search nails exact terms (Kubernetes, FastAPI); vector search gets meaning
+("first job building ML models"). Their raw scores aren't comparable, so ranks are fused
+instead. RRF needs no tuning data. We don't have labeled data yet; Day 6 creates it.
+**Every result explains itself:** keyword rank and score, semantic rank and similarity, and
+which retriever found it. `mode=keyword|semantic|hybrid` exists so Day 6 can compare them.
+**Keyword uses OR:** On real data, AND semantics (Postgres's default) returned nothing for
+"python backend internship". OR plus ranking returns jobs matching the most words first.
+
+## D9. Filters inside the retrievers; HNSW with iterative scan (Day 2)
+
+**Decision:** Hard filters (country, work mode, experience…) are part of both SQL queries.
+Vector search uses an HNSW index with `hnsw.iterative_scan = relaxed_order` (pgvector 0.8).
+**Why:** Filtering *after* taking the top 50 could leave 0 results (e.g. "internships in
+India" when the 50 nearest jobs are all senior US roles). A plain HNSW scan has the same
+problem inside the index; iterative scan keeps searching until enough rows pass the
+filters. Measured: an HNSW index scan for the top 50 takes under 1 ms on 5.3k jobs.
+
+## D10. Embeddings in their own table, tagged with model name (Day 2)
+
+**Decision:** `job_embeddings(job_id, model_name, content_hash, embedding vector(384))`.
+**Why:** Vectors from different models live in different spaces, so comparing them gives
+garbage. Search only compares vectors whose `model_name` matches the current model.
+Only jobs whose content hash changed are re-embedded: a daily refresh embeds a few jobs,
+not 5,000. The initial embed of 5,318 jobs took about 6 minutes on 4 CPUs.

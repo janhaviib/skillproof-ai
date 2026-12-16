@@ -3,6 +3,7 @@
 Usage:
     uv run python -m app.ingest_cli                 # all boards
     uv run python -m app.ingest_cli --only stripe   # one board (by slug)
+    uv run python -m app.ingest_cli --embed         # then embed new/changed jobs
 """
 
 import argparse
@@ -25,6 +26,7 @@ logger = logging.getLogger("ingest")
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--only", help="refresh only the board with this slug")
+    parser.add_argument("--embed", action="store_true", help="embed new/changed jobs afterwards")
     args = parser.parse_args()
 
     configure_logging()
@@ -46,6 +48,11 @@ def main() -> None:
             for field, value in asdict(stats).items():
                 setattr(totals, field, getattr(totals, field) + value)
     logger.info("ingestion finished", extra={"boards": len(boards), "stats": asdict(totals)})
+
+    if args.embed:
+        from app.embed_cli import run_embedding
+
+        run_embedding()
 
 
 if __name__ == "__main__":

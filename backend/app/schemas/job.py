@@ -50,3 +50,33 @@ class JobFilters(BaseModel):
     experience_level: list[ExperienceLevel] | None = None
     country: str | None = Field(default=None, max_length=64)
     company: str | None = Field(default=None, max_length=200)
+
+
+class JobSearchRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=500, examples=["python backend internship"])
+    filters: JobFilters = Field(default_factory=JobFilters)
+    limit: int = Field(default=20, ge=1, le=50)
+    mode: Literal["hybrid", "keyword", "semantic"] = "hybrid"
+
+
+class SearchScores(BaseModel):
+    """Why a job ranked where it did. Every number comes from the retrievers, nothing invented."""
+
+    rrf_score: float
+    keyword_rank: int | None
+    keyword_score: float | None
+    semantic_rank: int | None
+    semantic_similarity: float | None
+    matched_by: list[str]
+
+
+class JobSearchHit(BaseModel):
+    job: JobSummary
+    scores: SearchScores
+
+
+class JobSearchResponse(BaseModel):
+    query: str
+    mode: str
+    embedding_model: str | None
+    items: list[JobSearchHit]

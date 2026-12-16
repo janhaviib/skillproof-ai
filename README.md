@@ -4,7 +4,7 @@ An AI career agent for students and early-career developers. It reads your GitHu
 builds a skill profile where **every skill points to evidence in your code**, and matches you
 to real, current jobs with **ranking you can inspect** ("matched because…, missing…").
 
-> Status: **Day 1 of 7 complete.** Live job index + API. See [the plan](docs/plan.md).
+> Status: **Day 2 of 7 complete.** Live job index + hybrid semantic search. See [the plan](docs/plan.md).
 
 ## What works today
 
@@ -15,23 +15,37 @@ to real, current jobs with **ranking you can inspect** ("matched because…, mis
   A full refresh of 5,300 jobs takes about 16 seconds.
 - **Normalization:** deterministic rules extract work mode, employment type, experience
   level and years, and country. When a rule isn't confident it says `unknown` instead of guessing.
-- **API:** browse and filter jobs with pagination; health and readiness checks.
-- **Quality:** 54 tests (parsers tested on real API responses, ingestion tested on a real
-  Postgres), ruff, mypy, and CI on every push.
+- **Hybrid search:** natural-language queries run through Postgres full-text search *and*
+  pgvector semantic search (`BAAI/bge-small-en-v1.5`), merged with Reciprocal Rank Fusion.
+  Every result shows why it ranked: keyword rank, semantic similarity, and which retriever
+  found it. Filters apply inside both retrievers. Queries take 2–80 ms.
+- **Incremental embeddings:** only new or changed jobs are re-embedded; vectors are tagged
+  with the model that made them, so a model swap can never mix vector spaces.
+- **API:** `POST /jobs/search`, browse and filter jobs, health and readiness checks.
+- **Quality:** 79 tests (parsers tested on real API responses; ingestion, embeddings and search
+  tested on a real Postgres + pgvector), ruff, mypy, and CI on every push.
+- **Honest notes:** what search still gets wrong, and why, is in
+  [docs/search-quality-notes.md](docs/search-quality-notes.md).
 
 ## Architecture (so far)
 
 ```
-companies.yaml ─▶ Greenhouse / Lever clients ─▶ normalize ─▶ upsert (content hash) ─▶ Postgres
-                  (timeouts, bounded retries)   (rules)      new/changed/unchanged/expired   │
-                                                                                            ▼
-                                                              FastAPI  /api/v1/jobs  ◀── client
+companies.yaml ─▶ Greenhouse / Lever ─▶ normalize ─▶ upsert by content hash ─▶ jobs (+ tsvector)
+                                                     (new / changed /          │ needs_embedding
+                                                      unchanged / expired)     ▼
+                                                                    embed changed jobs ─▶ job_embeddings
+                                                                    (bge-small, ONNX)     (pgvector HNSW)
+
+query ─▶ ┬─ full-text search (filters) ─ top 50 ─┐
+         └─ embed query ─▶ vector search (filters) ─ top 50 ─┴─▶ RRF merge ─▶ results + score breakdown
 ```
 
 | Layer | Choice |
 |---|---|
 | API | FastAPI + Pydantic v2 |
 | DB | PostgreSQL 18 + pgvector (SQLAlchemy 2, Alembic migrations) |
+| Embeddings | `BAAI/bge-small-en-v1.5` via fastembed (ONNX, no PyTorch) |
+| Search | Postgres full-text (GIN) + pgvector (HNSW) + Reciprocal Rank Fusion |
 | Packaging | uv (`pyproject.toml` + `uv.lock`) |
 | Quality | pytest, ruff, mypy, GitHub Actions |
 
@@ -41,6 +55,7 @@ Why these choices: [docs/decisions.md](docs/decisions.md).
 
 Prerequisites: [Docker Desktop](https://www.docker.com/products/docker-desktop/),
 [uv](https://docs.astral.sh/uv/getting-started/installation/), Git.
+Using VS Code? Follow [docs/vscode-setup.md](docs/vscode-setup.md): extensions, debugging, tests.
 
 ```powershell
 git clone https://github.com/janhaviib/skillproof-ai.git
@@ -50,11 +65,20 @@ docker compose up -d                      # Postgres + pgvector
 cd backend
 uv sync                                   # install dependencies
 uv run alembic upgrade head               # create tables
-uv run python -m app.ingest_cli           # pull ~5,300 real jobs (about 20 s)
+uv run python -m app.ingest_cli --embed   # pull ~5,300 jobs, then embed them (first time: 5-10 min)
 uv run uvicorn app.main:app --reload      # API at http://localhost:8000/docs
 ```
 
-Try it: <http://localhost:8000/api/v1/jobs?country=India&employment_type=internship>
+Try it: <http://localhost:8000/api/v1/jobs?country=India&employment_type=internship>, or search:
+
+```powershell
+Invoke-RestMethod -Method Post http://localhost:8000/api/v1/jobs/search `
+  -ContentType "application/json" `
+  -Body '{"query": "python backend engineer", "filters": {"country": "India"}, "limit": 5}' |
+  Select-Object -ExpandProperty items | ForEach-Object { $_.job.title }
+```
+
+More example requests: `backend/api.http` (VS Code REST Client).
 
 Run the checks:
 
@@ -78,8 +102,11 @@ backend/
     schemas/                   Pydantic request/response shapes
     repositories/              database queries
     integrations/job_sources/  Greenhouse and Lever API clients
-    modules/job_intelligence/  normalization and ingestion logic
-    ingest_cli.py              `python -m app.ingest_cli`
+    modules/job_intelligence/  normalization, ingestion, embedding pipeline
+    ai/embeddings/             embedding model interface (+ a fake for tests)
+    ai/retrieval/              hybrid search and rank fusion
+    ingest_cli.py              `python -m app.ingest_cli [--embed]`
+    embed_cli.py               `python -m app.embed_cli [--reembed]`
   migrations/                  Alembic
   tests/                       fixtures are real API responses
 data/sources/companies.yaml    which job boards to index

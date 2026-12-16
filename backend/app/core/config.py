@@ -24,6 +24,18 @@ class Settings(BaseSettings):
     http_timeout_seconds: float = 20.0
     http_max_retries: int = 3
 
+    # Embeddings (Day 2). bge-small-en-v1.5: 384 dims, MIT license, ~67 MB quantized ONNX.
+    embedding_model: str = "BAAI/bge-small-en-v1.5"
+    embedding_dimensions: int = 384
+    # BGE's recommended instruction for short search queries (passages get no prefix).
+    embedding_query_prefix: str = "Represent this sentence for searching relevant passages: "
+    embedding_batch_size: int = 64
+    embedding_cache_dir: Path = Path.home() / ".cache" / "fastembed"
+
+    # Search
+    search_candidates_per_retriever: int = 50  # top-K taken from keyword and from vector search
+    rrf_k: int = 60  # reciprocal rank fusion constant (60 is the value from the original paper)
+
 
 @lru_cache
 def get_settings() -> Settings:

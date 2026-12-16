@@ -4,6 +4,9 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
+from app.ai.embeddings.embedder import Embedder, get_embedder
+from app.ai.retrieval.hybrid import search_jobs
+from app.core.config import get_settings
 from app.db.session import get_db
 from app.repositories import job_repository
 from app.schemas.job import (
@@ -12,7 +15,11 @@ from app.schemas.job import (
     JobDetail,
     JobFilters,
     JobPage,
+    JobSearchHit,
+    JobSearchRequest,
+    JobSearchResponse,
     JobSummary,
+    SearchScores,
     WorkMode,
 )
 
@@ -40,6 +47,49 @@ def browse_jobs(
     rows, total = job_repository.list_jobs(db, filters, limit, offset)
     return JobPage(
         items=[JobSummary.model_validate(r) for r in rows], total=total, limit=limit, offset=offset
+    )
+
+
+@router.post("/search", response_model=JobSearchResponse)
+def search(
+    body: JobSearchRequest,
+    db: Annotated[Session, Depends(get_db)],
+    embedder: Annotated[Embedder, Depends(get_embedder)],
+) -> JobSearchResponse:
+    """Natural-language job search. `mode` lets you compare keyword, semantic and hybrid."""
+    settings = get_settings()
+    candidates = search_jobs(
+        db,
+        embedder,
+        body.query,
+        body.filters,
+        body.limit,
+        mode=body.mode,
+        candidates_per_retriever=settings.search_candidates_per_retriever,
+        rrf_k=settings.rrf_k,
+    )
+    jobs = job_repository.get_jobs_by_ids(db, [c.job_id for c in candidates])
+    items = [
+        JobSearchHit(
+            job=JobSummary.model_validate(jobs[c.job_id]),
+            scores=SearchScores(
+                rrf_score=round(c.rrf_score, 6),
+                keyword_rank=c.keyword_rank,
+                keyword_score=round(c.keyword_score, 4) if c.keyword_score is not None else None,
+                semantic_rank=c.semantic_rank,
+                semantic_similarity=(
+                    round(c.semantic_similarity, 4) if c.semantic_similarity is not None else None
+                ),
+                matched_by=c.sources,
+            ),
+        )
+        for c in candidates
+    ]
+    return JobSearchResponse(
+        query=body.query,
+        mode=body.mode,
+        embedding_model=embedder.model_name if body.mode != "keyword" else None,
+        items=items,
     )
 
 
