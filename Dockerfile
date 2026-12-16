@@ -1,26 +1,32 @@
-# The whole app in one image: the web app is built with Node, then served by the API.
+# The whole app in one image: the web app is built with Bun, then served by the API.
 # Used for the live deployment (Render, render.yaml); runs anywhere that runs Docker:
 #   docker build -t skillproof .  &&  docker run -p 10000:10000 -e DATABASE_URL=... skillproof
-# (backend/Dockerfile is the API alone, for local `docker compose --profile full`.)
+# (apps/api/Dockerfile is the API alone, for local `docker compose --profile full`.)
 
 FROM node:22-bookworm-slim AS web
-WORKDIR /web
-COPY frontend/package.json frontend/package-lock.json ./
-RUN npm ci --no-audit --no-fund
-COPY frontend/ ./
-RUN npm run build
+RUN npm install -g bun@1.4.4 --no-audit --no-fund
+WORKDIR /repo
+# Workspace manifests first (cached install layer), then the sources the web app needs.
+COPY package.json bun.lock turbo.json ./
+COPY apps/web/package.json apps/web/
+COPY apps/api/package.json apps/api/
+COPY packages/api-types/package.json packages/api-types/
+RUN bun install --frozen-lockfile
+COPY packages/ packages/
+COPY apps/web/ apps/web/
+RUN cd apps/web && bun run build
 
 FROM python:3.13.18-slim-bookworm
 COPY --from=ghcr.io/astral-sh/uv:0.11.32 /uv /bin/uv
-WORKDIR /srv/backend
+WORKDIR /srv/apps/api
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy PYTHONUNBUFFERED=1
 
-COPY backend/pyproject.toml backend/uv.lock ./
+COPY apps/api/pyproject.toml apps/api/uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
-COPY backend/ ./
+COPY apps/api/ ./
 RUN uv sync --frozen --no-dev
 COPY data/sources/ /srv/data/sources/
-COPY --from=web /web/dist /srv/frontend/dist
+COPY --from=web /repo/apps/web/dist /srv/apps/web/dist
 
 RUN useradd --create-home --uid 1000 appuser
 USER appuser
@@ -29,7 +35,7 @@ RUN uv run --no-sync python -c "from app.ai.embeddings.embedder import get_embed
 
 # Public deployment: serve the web app, limit shared quota per visitor, trust the host's proxy.
 ENV APP_ENV=production \
-    STATIC_DIR=/srv/frontend/dist \
+    STATIC_DIR=/srv/apps/web/dist \
     RATE_LIMITS=true \
     TRUST_PROXY_HEADERS=true \
     PORT=10000

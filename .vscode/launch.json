@@ -7,7 +7,7 @@
       "request": "launch",
       "module": "uvicorn",
       "args": ["app.main:app", "--reload", "--port", "8000"],
-      "cwd": "${workspaceFolder}/backend",
+      "cwd": "${workspaceFolder}/apps/api",
       "envFile": "${workspaceFolder}/.env"
     },
     {
@@ -15,7 +15,7 @@
       "type": "debugpy",
       "request": "launch",
       "module": "app.ingest_cli",
-      "cwd": "${workspaceFolder}/backend",
+      "cwd": "${workspaceFolder}/apps/api",
       "envFile": "${workspaceFolder}/.env"
     },
     {
@@ -23,7 +23,7 @@
       "type": "debugpy",
       "request": "launch",
       "module": "app.embed_cli",
-      "cwd": "${workspaceFolder}/backend",
+      "cwd": "${workspaceFolder}/apps/api",
       "envFile": "${workspaceFolder}/.env"
     },
     {
@@ -32,7 +32,7 @@
       "request": "launch",
       "module": "app.analyze_cli",
       "args": ["janhaviib", "--repo", "janhaviib/skillproof-ai"],
-      "cwd": "${workspaceFolder}/backend",
+      "cwd": "${workspaceFolder}/apps/api",
       "envFile": "${workspaceFolder}/.env"
     },
     {
@@ -42,7 +42,7 @@
       "module": "app.agent_cli",
       "args": ["janhaviib"],
       "console": "integratedTerminal",
-      "cwd": "${workspaceFolder}/backend",
+      "cwd": "${workspaceFolder}/apps/api",
       "envFile": "${workspaceFolder}/.env"
     }
   ]

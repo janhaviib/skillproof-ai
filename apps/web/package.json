@@ -1,5 +1,5 @@
 {
-  "name": "skillproof-web",
+  "name": "@skillproof/web",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -20,7 +20,8 @@
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",
     "react-router": "^7.18.7",
-    "remark-gfm": "^4.0.1"
+    "remark-gfm": "^4.0.1",
+    "@skillproof/api-types": "workspace:*"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",

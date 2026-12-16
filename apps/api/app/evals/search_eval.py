@@ -11,7 +11,6 @@ import json
 import statistics
 import time
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Any
 
 from sqlalchemy import select
@@ -19,11 +18,12 @@ from sqlalchemy.orm import Session
 
 from app.ai.embeddings.embedder import Embedder
 from app.ai.retrieval.hybrid import keyword_search, search_jobs, semantic_search
+from app.core.config import REPO_ROOT
 from app.evals.metrics import ndcg_at_k, precision_at_k, reciprocal_rank
 from app.models.job import Job, JobSkill
 from app.schemas.job import JobFilters
 
-DATA = Path(__file__).resolve().parents[3] / "data" / "evals"
+DATA = REPO_ROOT / "data" / "evals"
 MODES = ("keyword", "semantic", "hybrid")
 K = 10
 

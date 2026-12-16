@@ -190,7 +190,7 @@ git clone https://github.com/janhaviib/skillproof-ai.git
 cd skillproof-ai
 Copy-Item .env.example .env
 docker compose up -d                      # Postgres + pgvector
-cd backend
+cd apps/api
 uv sync                                   # install dependencies
 uv run alembic upgrade head               # create tables
 uv run python -m app.ingest_cli --embed   # pull ~5,300 jobs, then embed them (first time: 5-10 min)
@@ -206,7 +206,7 @@ Invoke-RestMethod -Method Post http://localhost:8000/api/v1/jobs/search `
   Select-Object -ExpandProperty items | ForEach-Object { $_.job.title }
 ```
 
-More example requests: `backend/api.http` (VS Code REST Client).
+More example requests: `apps/api/api.http` (VS Code REST Client).
 
 Talk to the career agent. It needs an LLM, and the default is free: create a key at
 <https://console.groq.com/keys> (no card) and put `LLM_API_KEY=...` in `.env`. Or run a model
@@ -217,14 +217,16 @@ uv run python -m app.analyze_cli janhaviib    # build the skill profile (once)
 uv run python -m app.agent_cli janhaviib      # then ask: "Which backend internships fit me?"
 ```
 
-Open the web app (needs [Node.js](https://nodejs.org/) 20+), with the API still running in
-another terminal:
+Open the web app (needs [Bun](https://bun.sh/) 1.4+), with the API still running in
+another terminal. From the repository root:
 
 ```powershell
-cd frontend
-npm install
-npm run dev                                # http://localhost:5173
+bun install
+bun run --cwd apps/web dev                 # http://localhost:5173
 ```
+
+Or run everything through Turborepo: `bun run dev` (API and web together), `bun run check`
+(lint, type checks and tests for every package).
 
 Run the checks:
 

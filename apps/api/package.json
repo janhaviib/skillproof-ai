@@ -1,0 +1,12 @@
+{
+  "name": "@skillproof/api",
+  "private": true,
+  "description": "FastAPI service (Python, uv). These scripts let Turborepo run it with the rest of the monorepo.",
+  "scripts": {
+    "dev": "uv run uvicorn app.main:app --reload --port 8000",
+    "lint": "uv run ruff check . && uv run ruff format --check .",
+    "typecheck": "uv run mypy app",
+    "test": "uv run pytest -q",
+    "openapi": "uv run python -m app.openapi > ../../packages/api-types/openapi.json"
+  }
+}

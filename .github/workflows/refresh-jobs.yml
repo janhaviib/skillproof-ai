@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 45
     defaults:
       run:
-        working-directory: backend
+        working-directory: apps/api
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
     steps:

@@ -7,7 +7,17 @@ from typing import Literal
 from pydantic import AliasChoices, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+
+def _repo_root() -> Path:
+    """The folder holding data/: the monorepo root in development, /srv in the image."""
+    here = Path(__file__).resolve()
+    for parent in here.parents:
+        if (parent / "data" / "sources").is_dir():
+            return parent
+    return here.parents[min(4, len(here.parents) - 1)]
+
+
+REPO_ROOT = _repo_root()
 
 
 class Settings(BaseSettings):
