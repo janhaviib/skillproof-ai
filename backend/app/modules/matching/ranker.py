@@ -17,6 +17,7 @@ The weights are a starting point, chosen by hand. Day 6 evaluates them against l
 """
 
 import re
+import threading
 import uuid
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -28,6 +29,7 @@ from sqlalchemy.orm import Session
 
 from app.ai.embeddings.embedder import Embedder
 from app.ai.retrieval.hybrid import semantic_search
+from app.core.config import get_settings
 from app.models.job import Job, JobEmbedding, JobSkill
 from app.modules.skill_evidence.catalogue import canonical_skill, implied_skills
 from app.repositories.job_repository import apply_filters
@@ -226,6 +228,19 @@ def eligible_filters(filters: JobFilters, level: Level) -> JobFilters:
     return filters.model_copy(update={"experience_level": allowed})  # type: ignore[arg-type]
 
 
+_ranking_slots: threading.BoundedSemaphore | None = None
+
+
+def _slots() -> threading.BoundedSemaphore | None:
+    """Bounds rankings in flight (MATCHING_CONCURRENCY). Each holds a pool of jobs with their
+    skills in memory; on a small host, parallel rankings are what risks running out of it."""
+    global _ranking_slots
+    limit = get_settings().matching_concurrency
+    if limit and _ranking_slots is None:
+        _ranking_slots = threading.BoundedSemaphore(limit)
+    return _ranking_slots
+
+
 def rank_jobs(
     db: Session,
     candidate: CandidateSkills,
@@ -237,6 +252,23 @@ def rank_jobs(
     functions: tuple[Function, ...] = ("engineering", "data"),
 ) -> tuple[list[ScoredJob], int]:
     """All eligible jobs, scored and de-duplicated, best first. Returns (jobs, considered)."""
+    slots = _slots()
+    if slots is None:
+        return _rank_jobs(db, candidate, embedder, filters, level, query, now, functions)
+    with slots:
+        return _rank_jobs(db, candidate, embedder, filters, level, query, now, functions)
+
+
+def _rank_jobs(
+    db: Session,
+    candidate: CandidateSkills,
+    embedder: Embedder,
+    filters: JobFilters,
+    level: Level,
+    query: str | None = None,
+    now: datetime | None = None,
+    functions: tuple[Function, ...] = ("engineering", "data"),
+) -> tuple[list[ScoredJob], int]:
     now = now or datetime.now(UTC)
     filters = eligible_filters(filters, level)
     if not filters.experience_level:

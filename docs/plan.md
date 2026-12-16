@@ -11,7 +11,7 @@ rather than a long feature list. Each day ends with something that runs.
 | 4 ✅ | LLM job-skill extraction; matching and ranking with a visible score breakdown; skill-gap analysis | "Top jobs for you" with reasons and missing skills |
 | 5 ✅ | Career agent: a tool-calling loop (profile, search, job details, skill gaps) with conversation memory | Answers come from tool results, with evidence IDs |
 | 6 ✅ | Evals: labeled queries (Precision@K, NDCG for keyword vs. vector vs. hybrid), extraction accuracy, agent tool-choice accuracy; web app | Results table in the README |
-| 7 ✅ | Deploy (free: Hugging Face Spaces + Neon + GitHub Actions), demo script, README polish | Live link |
+| 7 ✅ | Deploy (free: Render + Neon + GitHub Actions), demo script, README polish | Live link |
 
 ## Deliberately not in this week
 

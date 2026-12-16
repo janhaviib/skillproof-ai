@@ -1,0 +1,20 @@
+# Render Blueprint: the live app as one free web service, built from the root Dockerfile.
+# Render redeploys after CI passes on main. Secrets are entered in the Render dashboard
+# when the Blueprint is created (sync: false), never stored here. Guide: docs/deploy.md.
+services:
+  - type: web
+    name: skillproof
+    runtime: docker
+    plan: free
+    region: virginia  # next to the Neon database (AWS us-east-1)
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: LLM_API_KEY
+        sync: false
+      - key: GITHUB_TOKEN
+        sync: false

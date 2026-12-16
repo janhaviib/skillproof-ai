@@ -29,6 +29,12 @@ class Settings(BaseSettings):
     rate_limits: bool = False
     analyses_per_hour: int = 6
     agent_messages_per_hour: int = 40
+    # Rankings computed at once (0: no limit). 1 on a 512 MB host: each holds a pool of jobs
+    # in memory, and a fractional CPU gains nothing from running them in parallel.
+    matching_concurrency: int = 0
+    # Requests handled at once (FastAPI runs our sync endpoints in a thread pool; 0: its
+    # default of 40). Fewer threads, less memory; extra requests wait their turn.
+    max_threads: int = 0
     # Behind a hosting proxy (Hugging Face, Render) the client is the first X-Forwarded-For hop.
     trust_proxy_headers: bool = False
 
@@ -45,6 +51,10 @@ class Settings(BaseSettings):
     embedding_batch_size: int = 64
     embedding_cache_dir: Path = Path.home() / ".cache" / "fastembed"
     warm_embedding_model: bool = True  # load the model when the API starts
+    # ONNX threads (empty: one per core). 1 on small hosts: less memory, and a 0.1-CPU free
+    # instance gains nothing from more.
+    embedding_threads: int | None = None
+    embedding_low_memory: bool = False  # true on 512 MB hosts: see FastEmbedEmbedder
 
     # Search
     search_candidates_per_retriever: int = 50  # top-K taken from keyword and from vector search

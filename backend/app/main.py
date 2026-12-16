@@ -6,6 +6,7 @@ import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
+import anyio.to_thread
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -23,6 +24,8 @@ settings = get_settings()
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    if settings.max_threads:
+        anyio.to_thread.current_default_thread_limiter().total_tokens = settings.max_threads
     if settings.warm_embedding_model:
         # In a thread: the API starts answering at once; the first run downloads ~67 MB.
         threading.Thread(target=warm_up, name="embedding-warm-up", daemon=True).start()

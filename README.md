@@ -75,8 +75,9 @@ sources, measured quality, a web app, and a free deployment. See [the plan](docs
   to learn next, your evidence, job search with a switch between keyword, meaning and hybrid,
   and the career agent, whose answers read like an article with numbered, checked sources.
   Light and dark, keyboard friendly, works on a phone.
-- **Deployed for free:** one Docker image (API + web app) on Hugging Face Spaces, Postgres on
-  Neon, jobs refreshed daily by GitHub Actions, deployed on every green push to `main`.
+- **Deployed for free:** one Docker image (API + web app) on Render's free tier, tuned to
+  fit 512 MB (measured), Postgres on Neon, jobs refreshed daily by GitHub Actions,
+  redeployed on every green push to `main`.
   Per-visitor limits protect the shared free quotas. How to: [docs/deploy.md](docs/deploy.md).
 - **Evals:** labelled search queries, labelled job postings and agent scenarios, run with one
   command; results below.
@@ -144,7 +145,7 @@ it cleans up the conversations it creates. CI runs the same scoring against a sc
 ## Architecture
 
 ```
-                 ┌──────── one container (Hugging Face Spaces) ────────┐
+                 ┌──────────── one container (Render, free) ───────────┐
 browser ─────────▶ FastAPI: /api/v1 (API) + / (built React app)        │──▶ Neon Postgres + pgvector
                  └─────────────────────────────────────────────────────┘        ▲
 GitHub Actions, daily: ingest ─▶ normalize ─▶ extract skills ─▶ embed ──────────┘
@@ -173,7 +174,7 @@ username ─▶ repos ─▶ pin commit SHA ─▶ pick files ─▶ redact secr
 | Packaging | uv (`pyproject.toml` + `uv.lock`) |
 | Web | React 19 + TypeScript, Vite, Tailwind CSS v4, TanStack Query, React Router |
 | Quality | pytest, ruff, mypy, Vitest, GitHub Actions; evals in `app/evals` |
-| Hosting (free) | Hugging Face Spaces (Docker), Neon Postgres, GitHub Actions for refresh and deploy |
+| Hosting (free) | Render (Docker, `render.yaml`), Neon Postgres, GitHub Actions for the daily refresh |
 
 Why these choices: [docs/decisions.md](docs/decisions.md).
 
@@ -265,7 +266,7 @@ backend/
     evals/                     `python -m app.evals {search,extraction,agent,all}`
 frontend/                      the web app (React + TypeScript)
 Dockerfile                     the whole app in one image (deployment)
-deploy/huggingface/            the Space's metadata (deployed by .github/workflows/deploy.yml)
+render.yaml                    the live service (Render Blueprint)
 data/evals/                    labelled queries, postings and agent scenarios
 data/sources/companies.yaml    which job boards to index
 docs/                          plan, design decisions, deploy guide, demo script

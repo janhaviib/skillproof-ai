@@ -16,7 +16,7 @@ link, a profile that has been analysed with AI, light mode, browser zoom 100%.
    the activity line (which tools it called), the numbered sources, and say that every
    citation is checked against what the tools returned; an unverified one would be struck
    through in red.
-7. **Close (5 s).** Free to run (Groq, Neon, Hugging Face), evals in the README, link to repo.
+7. **Close (5 s).** Free to run (Groq, Neon, Render), evals in the README, link to repo.
 
 Talking points if asked: why RRF and not a learned ranker (no labels yet; now there are 468),
 why append-only history (prompt caching and valid reasoning blocks), how the free-tier token

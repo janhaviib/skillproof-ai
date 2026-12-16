@@ -1,6 +1,6 @@
 # The whole app in one image: the web app is built with Node, then served by the API.
-# Used for the live deployment (Hugging Face Spaces); runs anywhere that runs Docker:
-#   docker build -t skillproof .  &&  docker run -p 7860:7860 -e DATABASE_URL=... skillproof
+# Used for the live deployment (Render, render.yaml); runs anywhere that runs Docker:
+#   docker build -t skillproof .  &&  docker run -p 10000:10000 -e DATABASE_URL=... skillproof
 # (backend/Dockerfile is the API alone, for local `docker compose --profile full`.)
 
 FROM node:22-bookworm-slim AS web
@@ -22,7 +22,6 @@ RUN uv sync --frozen --no-dev
 COPY data/sources/ /srv/data/sources/
 COPY --from=web /web/dist /srv/frontend/dist
 
-# Hugging Face runs containers as uid 1000.
 RUN useradd --create-home --uid 1000 appuser
 USER appuser
 # Download the embedding model at build time, so the container starts fast.
@@ -33,6 +32,16 @@ ENV APP_ENV=production \
     STATIC_DIR=/srv/frontend/dist \
     RATE_LIMITS=true \
     TRUST_PROXY_HEADERS=true \
-    PORT=7860
-EXPOSE 7860
+    PORT=10000
+# Fit a free 512 MB instance (measured: 316 MB idle, 457 MB peak under bursts of 60 requests):
+# one malloc arena (threads otherwise each grow their own), no ONNX memory arena, one ONNX
+# thread, one ranking at a time, at most 8 requests in flight.
+ENV MALLOC_ARENA_MAX=1 \
+    MALLOC_TRIM_THRESHOLD_=65536 \
+    MALLOC_MMAP_THRESHOLD_=65536 \
+    EMBEDDING_THREADS=1 \
+    EMBEDDING_LOW_MEMORY=true \
+    MATCHING_CONCURRENCY=1 \
+    MAX_THREADS=8
+EXPOSE 10000
 CMD ["sh", "-c", "uv run --no-sync alembic upgrade head && uv run --no-sync uvicorn app.main:app --host 0.0.0.0 --port ${PORT} --proxy-headers --forwarded-allow-ips='*'"]

@@ -10,7 +10,7 @@ import logging
 import math
 import re
 from functools import lru_cache
-from typing import Protocol
+from typing import Any, Protocol
 
 from app.core.config import get_settings
 
@@ -38,6 +38,8 @@ class FastEmbedEmbedder:
         query_prefix: str = "",
         batch_size: int = 64,
         cache_dir: str | None = None,
+        threads: int | None = None,
+        low_memory: bool = False,
     ) -> None:
         from fastembed import TextEmbedding  # imported here: heavy, and not needed by tests
 
@@ -45,7 +47,10 @@ class FastEmbedEmbedder:
         self.dimensions = dimensions
         self.query_prefix = query_prefix
         self.batch_size = batch_size
-        self._model = TextEmbedding(model_name, cache_dir=cache_dir)
+        # low_memory: no ONNX Runtime memory arena (it holds on to peak memory between calls);
+        # slightly slower per call, far smaller on a 512 MB host.
+        extra: dict[str, Any] = {"enable_cpu_mem_arena": False} if low_memory else {}
+        self._model = TextEmbedding(model_name, cache_dir=cache_dir, threads=threads, **extra)
 
     def embed_passages(self, texts: list[str]) -> list[list[float]]:
         vectors = self._model.passage_embed(texts, batch_size=self.batch_size)
@@ -110,4 +115,6 @@ def get_embedder() -> Embedder:
         query_prefix=s.embedding_query_prefix,
         batch_size=s.embedding_batch_size,
         cache_dir=str(s.embedding_cache_dir),
+        threads=s.embedding_threads,
+        low_memory=s.embedding_low_memory,
     )
