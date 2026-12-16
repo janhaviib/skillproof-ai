@@ -182,7 +182,7 @@ export function Ask() {
               <>
                 <ul className="mt-3 space-y-2 text-sm text-ink-2">
                   {memories.data.map((m) => (
-                    <li key={m} className="border-l-2 border-rule pl-3">
+                    <li key={m} className="border-l border-rule pl-3">
                       {m}
                     </li>
                   ))}
@@ -211,7 +211,7 @@ function EmptyState({ onPick }: { onPick: (q: string) => void }) {
   return (
     <div className="rise pt-8 lg:pt-16">
       <p className="eyebrow">Career agent</p>
-      <h1 className="mt-3 max-w-xl font-display text-[3.2rem] leading-[1.02] tracking-[-0.01em] text-ink">What do you want to know?</h1>
+      <h1 className="mt-3 max-w-xl font-display text-[2rem] leading-[1.1] tracking-[-0.02em] text-ink">What do you want to know?</h1>
       <p className="mt-4 max-w-lg text-[15px] text-ink-2">
         It reads your profile, searches and ranks live jobs, and cites every job and line of code it relies on.
       </p>
@@ -220,7 +220,7 @@ function EmptyState({ onPick }: { onPick: (q: string) => void }) {
           <li key={s}>
             <button
               onClick={() => onPick(s)}
-              className="h-full w-full sticker-sm rounded-2xl bg-surface px-4 py-3.5 text-left text-[15px] text-ink-2 transition-colors hover:border-ink-3 hover:text-ink"
+              className="h-full w-full sticker-sm rounded-lg bg-surface px-4 py-3.5 text-left text-[15px] text-ink-2 transition-colors hover:border-ink-3 hover:text-ink"
             >
               {s}
             </button>
@@ -444,7 +444,7 @@ function Composer({ value, onChange, onSend, busy }: { value: string; onChange: 
     <div className="sticky bottom-0 bg-gradient-to-t from-paper via-paper to-paper/0 pt-6 pb-6">
       <form
         onSubmit={submit}
-        className="flex items-end gap-2 sticker rounded-3xl bg-surface p-2 pl-4 shadow-[0_8px_30px_-12px_rgb(0_0_0/0.15)] transition-colors focus-within:border-ink"
+        className="flex items-end gap-2 sticker rounded-xl bg-surface p-2 pl-4 shadow-[0_8px_30px_-12px_rgb(0_0_0/0.15)] transition-colors focus-within:border-ink"
       >
         <textarea
           ref={ref}
@@ -461,7 +461,7 @@ function Composer({ value, onChange, onSend, busy }: { value: string; onChange: 
           type="submit"
           disabled={busy || !value.trim()}
           aria-label="Send"
-          className="grid size-10 shrink-0 place-items-center rounded-xl bg-ink text-paper transition-opacity hover:bg-ink/88 disabled:opacity-30"
+          className="grid size-9 shrink-0 place-items-center rounded-md bg-coral text-white transition-opacity hover:brightness-110 disabled:opacity-30"
         >
           <ArrowUp className="size-4" />
         </button>

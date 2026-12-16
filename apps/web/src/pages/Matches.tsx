@@ -35,7 +35,7 @@ export function Matches() {
         how its score adds up.
       </PageHeader>
 
-      <div className="z-20 -mx-2 mb-6 flex flex-wrap items-center gap-2 rounded-2xl border border-rule bg-paper/90 p-2 backdrop-blur sm:gap-3 lg:sticky lg:top-3">
+      <div className="z-20 -mx-2 mb-6 flex flex-wrap items-center gap-2 rounded-lg border border-rule bg-paper/90 p-2 backdrop-blur sm:gap-3 lg:sticky lg:top-3">
         <Segmented label="Level" value={level} options={[...LEVEL_OPTIONS]} onChange={setLevel} />
         <Segmented
           label="Work mode"
@@ -62,7 +62,7 @@ export function Matches() {
       </div>
 
       {matches.error && <ErrorNote error={matches.error} />}
-      <section className={cx("overflow-hidden sticker rounded-3xl bg-surface transition-opacity", matches.isFetching && matches.data && "opacity-60")}>
+      <section className={cx("overflow-hidden sticker rounded-lg bg-surface transition-opacity", matches.isFetching && matches.data && "opacity-60")}>
         {matches.isPending && <MatchListSkeleton rows={8} />}
         {matches.data && matches.data.items.length > 0 && (
           <ul className="divide-y divide-rule">

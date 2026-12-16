@@ -36,7 +36,7 @@ export function Overview() {
       <header className="rise flex flex-wrap items-end justify-between gap-6">
         <div>
           <p className="eyebrow">{new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</p>
-          <h1 className="mt-2 font-display text-[3rem] leading-[1.02] tracking-[-0.01em] text-ink">
+          <h1 className="mt-2 font-display text-[2rem] leading-[1.1] tracking-[-0.02em] text-ink">
             {greeting()}, {login}.
           </h1>
           <p className="mt-3 text-[15px] text-ink-2">
@@ -65,7 +65,7 @@ export function Overview() {
       </header>
 
       {rulesOnly && (
-        <div className="rise mt-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-brass/30 bg-brass-soft/50 px-5 py-4">
+        <div className="rise mt-8 flex flex-wrap items-center justify-between gap-4 rounded-lg border border-brass/30 bg-brass-soft/50 px-3.5 py-4">
           <p className="max-w-2xl text-sm text-ink-2">
             <span className="font-medium text-ink">Your skills are detected, not yet proven.</span> They come from dependency
             files only. Re-read with AI to link skills to the code that uses them — proven skills score higher.
@@ -77,7 +77,7 @@ export function Overview() {
       )}
 
       <div className="mt-10 grid gap-8 lg:grid-cols-[1.6fr_1fr] lg:items-start">
-        <section className="rise overflow-hidden sticker rounded-3xl bg-surface [animation-delay:60ms]">
+        <section className="rise overflow-hidden sticker rounded-xl bg-surface [animation-delay:60ms]">
           <div className="flex items-center justify-between border-b border-rule px-5 py-4">
             <h2 className="font-display text-2xl text-ink">Best matches</h2>
             <Link to="/app/matches" className="inline-flex items-center gap-1 text-sm text-ink-2 hover:text-ink">
@@ -103,7 +103,7 @@ export function Overview() {
         </section>
 
         <div className="space-y-8">
-          <section className="rise sticker rounded-3xl bg-surface [animation-delay:120ms]">
+          <section className="rise sticker rounded-xl bg-surface [animation-delay:120ms]">
             <div className="flex items-center justify-between border-b border-rule px-5 py-4">
               <h2 className="font-display text-2xl text-ink">Learn next</h2>
               <Link to="/app/learn" className="inline-flex items-center gap-1 text-sm text-ink-2 hover:text-ink">
@@ -143,16 +143,16 @@ export function Overview() {
             </ol>
           </section>
 
-          <section className="rise rounded-2xl bg-ink p-6 text-paper [animation-delay:180ms]">
-            <p className="font-mono text-[11px] tracking-[0.08em] text-paper/50 uppercase">Career agent</p>
-            <h2 className="mt-2 font-display text-[1.75rem] leading-tight">Ask about your matches.</h2>
-            <p className="mt-1.5 text-sm text-paper/60">Answers cite the jobs and code they rely on.</p>
+          <section className="rise rounded-lg border border-rule bg-surface p-6 [animation-delay:180ms]">
+            <p className="font-mono text-[11px] tracking-[0.08em] text-ink-3 uppercase">Career agent</p>
+            <h2 className="mt-2 font-display text-xl leading-tight text-ink">Ask about your matches.</h2>
+            <p className="mt-1.5 text-sm text-ink-2">Answers cite the jobs and code they rely on.</p>
             <ul className="mt-5 space-y-1.5">
               {PROMPTS.map((p) => (
                 <li key={p}>
                   <Link
                     to={`/app/ask?q=${encodeURIComponent(p)}`}
-                    className="group flex items-start justify-between gap-3 rounded-lg border border-paper/12 px-3.5 py-2.5 text-sm text-paper/85 transition-colors hover:border-paper/30 hover:bg-paper/5 hover:text-paper"
+                    className="group flex items-start justify-between gap-3 rounded-md border border-rule px-3 py-2 text-sm text-ink-2 transition-colors hover:border-rule-strong hover:bg-sunken hover:text-ink"
                   >
                     {p}
                     <ArrowUpRight className="mt-0.5 size-3.5 shrink-0 opacity-50 group-hover:opacity-100" />

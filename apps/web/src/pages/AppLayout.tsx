@@ -14,20 +14,21 @@ import {
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router";
 import { Avatar, ThemeToggle, Wordmark } from "../components/Brand";
+import { CommandMenu, openCommandMenu } from "../components/CommandMenu";
 import { Button, Card, cx, ErrorNote } from "../components/ui";
 import { api, ApiError } from "../lib/api";
 import { followUpsDue, useOutreach } from "../lib/outreach";
 import { setLogin, useLogin } from "../lib/session";
 
 const NAV = [
-  { to: "/app", label: "Overview", icon: LayoutGrid, end: true, dot: "bg-sun" },
-  { to: "/app/matches", label: "Matches", icon: Compass, dot: "bg-mint" },
-  { to: "/app/resume", label: "Resume", icon: FileText, dot: "bg-lilac" },
-  { to: "/app/outreach", label: "Outreach", icon: Send, dot: "bg-coral" },
-  { to: "/app/learn", label: "Learn next", icon: BookOpenCheck, dot: "bg-sun" },
-  { to: "/app/proof", label: "Your proof", icon: FileCode2, dot: "bg-mint" },
-  { to: "/app/search", label: "Search jobs", icon: Search, dot: "bg-sky" },
-  { to: "/app/ask", label: "Ask", icon: MessageSquareText, dot: "bg-lilac" },
+  { to: "/app", label: "Overview", icon: LayoutGrid, end: true },
+  { to: "/app/matches", label: "Matches", icon: Compass },
+  { to: "/app/resume", label: "Resume", icon: FileText },
+  { to: "/app/outreach", label: "Outreach", icon: Send },
+  { to: "/app/learn", label: "Learn next", icon: BookOpenCheck },
+  { to: "/app/proof", label: "Your proof", icon: FileCode2 },
+  { to: "/app/search", label: "Search jobs", icon: Search },
+  { to: "/app/ask", label: "Ask", icon: MessageSquareText },
 ];
 
 export function useProfile(login: string) {
@@ -49,7 +50,7 @@ function Shell({ login }: { login: string | null }) {
   };
 
   const navItems = (mobile: boolean) =>
-    NAV.map(({ to, label, icon: Icon, end, dot }) => (
+    NAV.map(({ to, label, icon: Icon, end }) => (
       <NavLink
         key={to}
         to={to}
@@ -57,32 +58,21 @@ function Shell({ login }: { login: string | null }) {
         className={({ isActive }) =>
           mobile
             ? cx(
-                "h-9 shrink-0 rounded-full border-2 px-3.5 text-[13px] leading-[2rem] font-semibold whitespace-nowrap",
-                isActive ? "border-rule-strong bg-ink text-paper" : "border-transparent text-ink-2",
+                "h-8 shrink-0 rounded-md px-3 text-[13px] leading-8 font-medium whitespace-nowrap",
+                isActive ? "bg-sunken text-ink" : "text-ink-3",
               )
             : cx(
-                "group flex h-10 items-center gap-3 rounded-full border-2 px-3 text-sm font-semibold transition-all",
-                isActive
-                  ? "sticker-sm border-rule-strong bg-surface text-ink"
-                  : "border-transparent text-ink-2 hover:translate-x-0.5 hover:text-ink",
+                "flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[13px] font-medium transition-colors",
+                isActive ? "bg-sunken text-ink" : "text-ink-2 hover:bg-sunken/60 hover:text-ink",
               )
         }
       >
         {({ isActive }) => (
           <>
-            {!mobile && (
-              <span
-                className={cx(
-                  "grid size-6 place-items-center rounded-full border-[1.5px] border-rule-strong text-[#17121f] transition-transform group-hover:-rotate-6",
-                  isActive ? dot : "bg-sunken",
-                )}
-              >
-                <Icon className="size-3.5" strokeWidth={2.2} />
-              </span>
-            )}
+            {!mobile && <Icon className={cx("size-4", isActive ? "text-ink" : "text-ink-3")} strokeWidth={1.8} />}
             {label}
             {label === "Outreach" && due > 0 && (
-              <span className="ml-auto grid size-5 place-items-center rounded-full bg-coral text-[11px] font-bold text-[#17121f]" title="Follow-ups due">
+              <span className="ml-auto rounded bg-coral px-1.5 text-[11px] font-medium text-white tabular" title="Follow-ups due">
                 {due}
               </span>
             )}
@@ -92,32 +82,43 @@ function Shell({ login }: { login: string | null }) {
     ));
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[256px_1fr]">
-      <aside className="sticky top-0 hidden h-dvh flex-col border-r-2 border-rule-strong bg-sunken/50 px-4 py-6 lg:flex">
-        <div className="px-2">
+    <div className="min-h-dvh lg:grid lg:grid-cols-[232px_1fr]">
+      <CommandMenu />
+      <aside className="sticky top-0 hidden h-dvh flex-col border-r border-rule bg-paper px-3 py-4 lg:flex">
+        <div className="flex items-center justify-between px-2">
           <Wordmark to="/app" />
+          <ThemeToggle />
         </div>
-        <nav className="mt-9 flex flex-col gap-1" aria-label="Main">
+        <button
+          onClick={openCommandMenu}
+          className="mt-4 flex h-8 items-center gap-2 rounded-md border border-rule bg-surface px-2.5 text-[13px] text-ink-3 transition-colors hover:border-rule-strong hover:text-ink-2"
+        >
+          <Search className="size-3.5" />
+          Search or jump to…
+          <kbd className="ml-auto">⌘K</kbd>
+        </button>
+        <nav className="mt-4 flex flex-col gap-0.5" aria-label="Main">
           {navItems(false)}
         </nav>
-        <div className="mt-auto space-y-1">
-          {login ? <AccountCard login={login} onSignOut={signOut} /> : <ConnectCard />}
-        </div>
+        <div className="mt-auto">{login ? <AccountCard login={login} onSignOut={signOut} /> : <ConnectCard />}</div>
       </aside>
 
-      <header className="sticky top-0 z-30 border-b-2 border-rule-strong bg-paper/95 backdrop-blur lg:hidden">
-        <div className="flex items-center justify-between px-4 py-3">
+      <header className="sticky top-0 z-30 border-b border-rule bg-paper/90 backdrop-blur lg:hidden">
+        <div className="flex items-center justify-between px-4 py-2.5">
           <Wordmark to="/app" />
           <div className="flex items-center gap-1">
+            <button onClick={openCommandMenu} aria-label="Open command menu" className="grid size-8 place-items-center rounded-md text-ink-3 hover:bg-sunken">
+              <Search className="size-4" />
+            </button>
             <ThemeToggle />
             {login && (
               <button onClick={signOut} aria-label="Switch user" className="rounded-full">
-                <Avatar login={login} size={30} />
+                <Avatar login={login} size={26} />
               </button>
             )}
           </div>
         </div>
-        <nav className="flex gap-1 overflow-x-auto px-3 pb-2" aria-label="Main">
+        <nav className="flex gap-0.5 overflow-x-auto px-3 pb-2" aria-label="Main">
           {navItems(true)}
         </nav>
       </header>
@@ -134,48 +135,39 @@ function AccountCard({ login, onSignOut }: { login: string; onSignOut: () => voi
   const profile = useProfile(login);
   const reread = useMutation({ mutationFn: () => api.analyse(login), onSuccess: (run) => navigate(`/analyze/${run.id}`) });
   return (
-    <>
-      <div className="sticker-sm flex items-center gap-3 rounded-2xl bg-surface p-2.5">
-        <Avatar login={login} size={34} />
+    <div className="border-t border-rule pt-3">
+      <div className="flex items-center gap-2.5 px-1">
+        <Avatar login={login} size={28} />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-ink">{login}</p>
-          <p className="truncate font-mono text-[11px] text-ink-3">
-            {profile.data ? `${profile.data.repositories.length} repos read` : " "}
-          </p>
+          <p className="truncate text-[13px] font-medium text-ink">{login}</p>
+          <p className="truncate text-[11px] text-ink-3">{profile.data ? `${profile.data.repositories.length} repos read` : " "}</p>
         </div>
-        <ThemeToggle className="size-8" />
       </div>
-      <div className="flex gap-1 pt-1">
+      <div className="mt-2 flex gap-1">
         <button
           onClick={() => reread.mutate()}
           disabled={reread.isPending}
-          className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full text-xs font-medium text-ink-3 hover:bg-surface hover:text-ink"
+          className="flex h-7 flex-1 items-center justify-center gap-1.5 rounded-md text-xs text-ink-3 hover:bg-sunken hover:text-ink"
           title="Read your GitHub again, e.g. after pushing new code"
         >
           <RefreshCw className={cx("size-3.5", reread.isPending && "animate-spin")} /> Re-read
         </button>
-        <button
-          onClick={onSignOut}
-          className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full text-xs font-medium text-ink-3 hover:bg-surface hover:text-ink"
-        >
+        <button onClick={onSignOut} className="flex h-7 flex-1 items-center justify-center gap-1.5 rounded-md text-xs text-ink-3 hover:bg-sunken hover:text-ink">
           <LogOut className="size-3.5" /> Switch user
         </button>
       </div>
-    </>
+    </div>
   );
 }
 
 function ConnectCard() {
   return (
-    <div className="sticker-sm rounded-2xl bg-lilac-soft p-3.5">
-      <p className="text-sm font-semibold text-ink">No GitHub linked</p>
-      <p className="mt-1 text-xs leading-relaxed text-ink-2">Link it to turn your code into proof. Your resume works without it.</p>
-      <div className="mt-3 flex items-center justify-between">
-        <Link to="/" className="text-xs font-semibold text-ink underline underline-offset-4">
-          Link GitHub
-        </Link>
-        <ThemeToggle className="size-8" />
-      </div>
+    <div className="rounded-lg border border-rule bg-surface p-3">
+      <p className="text-[13px] font-medium text-ink">No GitHub linked</p>
+      <p className="mt-1 text-xs leading-relaxed text-ink-3">Link it to turn your code into proof. Your resume works without it.</p>
+      <Link to="/" className="mt-2.5 inline-block text-xs font-medium text-coral hover:underline">
+        Link GitHub →
+      </Link>
     </div>
   );
 }
@@ -196,7 +188,7 @@ function ProfileGate({ login, children }: { login: string; children: ReactNode }
   if (profile.error instanceof ApiError && profile.error.status === 404) {
     return (
       <div className="mx-auto max-w-xl px-6 py-24">
-        <h1 className="font-display text-4xl text-ink">We haven't read {login}'s GitHub yet.</h1>
+        <h1 className="font-display text-2xl text-ink">We haven't read {login}'s GitHub yet.</h1>
         <p className="mt-3 text-ink-2">It takes about a minute. Public repositories only.</p>
         <Button className="mt-6" busy={reread.isPending} onClick={() => reread.mutate()}>
           Read github.com/{login}
@@ -238,7 +230,7 @@ function ConnectGitHub() {
     <div className="mx-auto grid max-w-4xl gap-6 px-6 py-16 md:grid-cols-2">
       <Card tone="mint" className="p-7">
         <p className="eyebrow">Strongest proof</p>
-        <h2 className="mt-2 font-display text-3xl text-ink">Link your GitHub</h2>
+        <h2 className="mt-2 font-display text-xl text-ink">Link your GitHub</h2>
         <p className="mt-2 text-sm leading-relaxed text-ink-2">We read your public repos and pin every skill to the lines that show it.</p>
         <form onSubmit={submit} className="mt-5 flex flex-col gap-3">
           <label htmlFor="gh" className="sr-only">
@@ -249,7 +241,7 @@ function ConnectGitHub() {
             value={value}
             onChange={(e) => setValue(e.target.value)}
             placeholder="your-github-username"
-            className="h-12 rounded-full border-2 border-rule-strong bg-surface px-5 text-[15px] text-ink outline-none placeholder:text-ink-3"
+            className="h-9 rounded-md border border-rule-strong bg-paper px-3 font-mono text-[13px] text-ink outline-none placeholder:text-ink-3 focus:border-coral"
             autoComplete="off"
             spellCheck={false}
           />
@@ -265,13 +257,13 @@ function ConnectGitHub() {
       </Card>
       <Card tone="lilac" className="p-7">
         <p className="eyebrow">Fastest start</p>
-        <h2 className="mt-2 font-display text-3xl text-ink">Or upload a resume</h2>
+        <h2 className="mt-2 font-display text-xl text-ink">Or upload a resume</h2>
         <p className="mt-2 text-sm leading-relaxed text-ink-2">
           PDF, DOCX or text. Read in memory and never stored. You get matches, a fit check per job and specific fixes.
         </p>
         <Link
           to="/app/resume"
-          className="sticker-sm pressable mt-5 inline-flex h-11 items-center rounded-full bg-surface px-5 text-sm font-semibold text-ink"
+          className="border border-rule-strong hover:bg-sunken mt-5 inline-flex h-9 items-center rounded-md bg-surface px-3.5 text-sm font-medium text-ink"
         >
           Upload a resume
         </Link>

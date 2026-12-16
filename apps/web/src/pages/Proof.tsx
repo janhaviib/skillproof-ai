@@ -34,7 +34,7 @@ export function Proof() {
             <p className="eyebrow mb-3">Repositories read · {data.repositories.length}</p>
             <ul className="grid gap-3 sm:grid-cols-2">
               {data.repositories.map((r) => (
-                <li key={r.full_name} className="sticker-sm rounded-2xl bg-surface p-4">
+                <li key={r.full_name} className="sticker-sm rounded-lg bg-surface p-4">
                   <ExternalLink href={r.html_url} className="font-mono text-sm text-ink">
                     {r.full_name}
                   </ExternalLink>
@@ -77,7 +77,7 @@ function SkillGroup({ title, skills, empty }: { title: string; skills: Skill[]; 
       {skills.length === 0 ? (
         <p className="rounded-xl border border-dashed border-rule-strong p-5 text-sm text-ink-3">{empty}</p>
       ) : (
-        <ul className="overflow-hidden sticker rounded-3xl bg-surface">
+        <ul className="overflow-hidden sticker rounded-xl bg-surface">
           {skills.map((s, i) => (
             <SkillRow key={s.name} skill={s} first={i === 0} />
           ))}
@@ -127,7 +127,7 @@ function SkillRow({ skill, first }: { skill: Skill; first: boolean }) {
 
 function EvidenceCard({ evidence: e }: { evidence: Evidence }) {
   return (
-    <li id={`evidence-${e.id}`} className="overflow-hidden sticker-sm rounded-2xl bg-surface">
+    <li id={`evidence-${e.id}`} className="overflow-hidden sticker-sm rounded-lg bg-surface">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule px-4 py-2.5">
         <span className="min-w-0 truncate font-mono text-xs text-ink-2">
           {e.repository}/<span className="text-ink">{e.path}</span> <span className="text-ink-3">{lines(e.line_start, e.line_end)}</span>

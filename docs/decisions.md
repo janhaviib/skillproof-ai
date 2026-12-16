@@ -424,3 +424,16 @@ resume doesn't use. Any flag blocks sending, like every other failed check; the 
 tells the model not to describe the sender beyond the context.
 **Trade-offs:** it can't see skills outside the catalogue ("data modeling") or a paraphrased
 false claim with no skill, number or rating in it; the user still reads every email.
+
+## D32. A precise-tool look (supersedes D30's design)
+
+**Why:** the bold consumer style (cream, stickers with offset shadows, tilted cards) read as
+playful, not professional, for a tool people use to apply for jobs.
+**Choice:** a dense, quiet tool in the style of Linear or Raycast. Dark by default with a
+light toggle; one grey scale and a single indigo accent for actions; Geist only; 1px
+borders, no offset shadows or rotation; dense match rows with a mono rank, a thin stacked
+score bar and a mono score; and a ⌘K / Ctrl+K command menu to jump to any page, switch the
+theme or search jobs. Colour still carries one meaning each: green = proven, amber = worth
+learning, red = blocked.
+**Kept:** every API call, every route and every label the end-to-end tests rely on; no
+backend change.

@@ -100,7 +100,8 @@ sources, measured quality, a web app, and a free deployment. See [the plan](docs
   matches (open any role to see how its score adds up and the code behind each skill), what
   to learn next, your evidence, job search with a switch between keyword, meaning and hybrid,
   and the career agent, whose answers read like an article with numbered, checked sources.
-  Light and dark, keyboard friendly, works on a phone.
+  A dense, dark-first tool look (light mode one click away), a ⌘K / Ctrl+K command menu to
+  jump to any page or search jobs, keyboard friendly, works on a phone.
 - **Deployed for free:** one Docker image (API + web app) on Render's free tier, tuned to
   fit 512 MB (measured), Postgres on Neon, jobs refreshed daily by GitHub Actions,
   redeployed on every green push to `main`.

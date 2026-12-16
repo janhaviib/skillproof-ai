@@ -48,9 +48,9 @@ export function JobDrawer({
       <div
         ref={panel}
         tabIndex={-1}
-        className="drawer-in absolute inset-y-0 right-0 flex w-full max-w-[680px] flex-col border-l-2 border-rule-strong bg-paper outline-none"
+        className="drawer-in absolute inset-y-0 right-0 flex w-full max-w-[680px] flex-col border-l border-rule-strong bg-paper outline-none"
       >
-        <div className="flex items-center justify-between border-b-2 border-rule-strong px-6 py-3">
+        <div className="flex items-center justify-between border-b border-rule-strong px-6 py-3">
           <p className="eyebrow">{summary?.company_name ?? "Job"}</p>
           <button onClick={onClose} className="rounded-full p-1.5 text-ink-2 hover:bg-sunken hover:text-ink" aria-label="Close">
             <X className="size-4" />
@@ -79,7 +79,7 @@ export function JobDrawer({
                   href={applyUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="sticker-sm pressable inline-flex h-11 items-center gap-2 rounded-full bg-coral px-5 text-sm font-semibold text-[#17121f]"
+                  className="border border-rule-strong hover:bg-sunken inline-flex h-9 items-center gap-2 rounded-md bg-coral text-white px-3.5 text-sm font-medium text-white"
                 >
                   Apply on {summary?.source === "lever" ? "Lever" : "Greenhouse"}
                   <ArrowUpRight className="size-4" />
@@ -87,7 +87,7 @@ export function JobDrawer({
               )}
               <Link
                 to={`/app/outreach/new?job=${jobId}`}
-                className="sticker-sm pressable inline-flex h-11 items-center gap-2 rounded-full bg-surface px-5 text-sm font-semibold text-ink"
+                className="border border-rule-strong hover:bg-sunken inline-flex h-9 items-center gap-2 rounded-md bg-surface px-3.5 text-sm font-medium text-ink"
               >
                 <Send className="size-4" /> Reach out
               </Link>
@@ -97,7 +97,7 @@ export function JobDrawer({
           {extra}
           {match && <MatchExplanation match={match} />}
 
-          <section className="border-t-2 border-rule-strong/10 px-6 py-6">
+          <section className="border-t border-rule-strong/10 px-6 py-6">
             <p className="eyebrow mb-3">The posting</p>
             {job.isPending && (
               <div className="space-y-2">
@@ -137,7 +137,7 @@ function MatchExplanation({ match }: { match: JobMatch }) {
   const missing = [...match.missing_required, ...match.missing_preferred];
   return (
     <>
-      <section className="border-t-2 border-rule-strong/10 px-6 py-6">
+      <section className="border-t border-rule-strong/10 px-6 py-6">
         <div className="flex items-end justify-between gap-4">
           <div>
             <p className="eyebrow">Match score</p>
@@ -164,7 +164,7 @@ function MatchExplanation({ match }: { match: JobMatch }) {
         )}
       </section>
 
-      <section className="border-t-2 border-rule-strong/10 px-6 py-6">
+      <section className="border-t border-rule-strong/10 px-6 py-6">
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
           <p className="eyebrow">What you bring · {match.matched.length}</p>
           <Legend states={[...new Set(match.matched.map((m) => m.your_status))]} />
@@ -184,7 +184,7 @@ function MatchExplanation({ match }: { match: JobMatch }) {
                   <q className="text-ink-2 italic">{m.job_says}</q>
                   <div className="mt-1 text-xs text-ink-3">
                     {m.your_evidence ? (
-                      <a href={m.your_evidence} target="_blank" rel="noreferrer" className="font-mono font-semibold text-accent hover:underline">
+                      <a href={m.your_evidence} target="_blank" rel="noreferrer" className="font-mono font-medium text-accent hover:underline">
                         your proof ↗
                       </a>
                     ) : m.your_quote ? (
@@ -205,7 +205,7 @@ function MatchExplanation({ match }: { match: JobMatch }) {
       </section>
 
       {missing.length > 0 && (
-        <section className="border-t-2 border-rule-strong/10 px-6 py-6">
+        <section className="border-t border-rule-strong/10 px-6 py-6">
           <p className="eyebrow mb-4">Worth learning · {missing.length}</p>
           <div className="flex flex-wrap gap-2">
             {match.missing_required.map((m) => (

@@ -57,11 +57,11 @@ function Dropzone({ busy, fileName, onFile }: { busy: boolean; fileName: string 
       onDragLeave={() => setOver(false)}
       onDrop={drop}
       className={cx(
-        "sticker relative flex flex-col items-center gap-4 rounded-3xl px-6 py-10 text-center transition-colors sm:flex-row sm:text-left",
+        "sticker relative flex flex-col items-center gap-4 rounded-lg px-6 py-10 text-center transition-colors sm:flex-row sm:text-left",
         over ? "bg-brass-soft" : "bg-lilac-soft",
       )}
     >
-      <span className="sticker-sm grid size-16 shrink-0 -rotate-6 place-items-center rounded-2xl bg-surface">
+      <span className="sticker-sm grid size-16 shrink-0 place-items-center rounded-lg bg-surface">
         <FileUp className="size-7 text-ink" strokeWidth={2} />
       </span>
       <div className="flex-1">
@@ -104,7 +104,7 @@ function Analysis({ resume }: { resume: ResumeAnalysis }) {
       <section className="grid gap-5 lg:grid-cols-[1fr_1.3fr]">
         <Card tone={passed === checks.length ? "mint" : "sun"} className="p-6">
           <p className="eyebrow">Checks</p>
-          <p className="mt-2 font-display text-6xl leading-none text-ink tabular">
+          <p className="mt-2 font-display text-4xl leading-none text-ink tabular">
             {passed}
             <span className="text-2xl text-ink-3">/{checks.length}</span>
           </p>
@@ -113,14 +113,14 @@ function Analysis({ resume }: { resume: ResumeAnalysis }) {
               <li key={c.id} className="flex gap-3">
                 <span
                   className={cx(
-                    "mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border-[1.5px] border-rule-strong",
-                    c.ok ? "bg-mint text-[#17121f]" : "bg-coral text-[#17121f]",
+                    "mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border border-rule-strong",
+                    c.ok ? "bg-accent text-white" : "bg-danger text-white",
                   )}
                 >
                   {c.ok ? <Check className="size-3" strokeWidth={3} /> : <X className="size-3" strokeWidth={3} />}
                 </span>
                 <span className="text-sm">
-                  <span className="font-semibold text-ink">{c.label}.</span> <span className="text-ink-2">{c.detail}</span>
+                  <span className="font-medium text-ink">{c.label}.</span> <span className="text-ink-2">{c.detail}</span>
                 </span>
               </li>
             ))}
@@ -131,7 +131,7 @@ function Analysis({ resume }: { resume: ResumeAnalysis }) {
             <p className="eyebrow">Skills found · {resume.skills.length}</p>
             <span className="text-xs text-ink-3">{resume.word_count} words</span>
           </div>
-          <p className="mt-4 text-sm font-semibold text-ink">
+          <p className="mt-4 text-sm font-medium text-ink">
             Used in your bullets <Pill tone="lilac">{described.length}</Pill>
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
@@ -142,7 +142,7 @@ function Analysis({ resume }: { resume: ResumeAnalysis }) {
           </div>
           {listed.length > 0 && (
             <>
-              <p className="mt-5 text-sm font-semibold text-ink">
+              <p className="mt-5 text-sm font-medium text-ink">
                 Only listed <Pill>{listed.length}</Pill>
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
@@ -164,16 +164,16 @@ function GitHubHint({ detected }: { detected: string | null | undefined }) {
   const login = useLogin();
   if (login) {
     return (
-      <p className="mt-6 flex items-center gap-2 rounded-2xl bg-accent-soft px-4 py-3 text-sm text-ink">
+      <p className="mt-6 flex items-center gap-2 rounded-lg bg-accent-soft px-4 py-3 text-sm text-ink">
         <Github className="size-4" /> Matches below combine this resume with your GitHub proof ({login}).
       </p>
     );
   }
   return (
-    <p className="mt-6 flex flex-wrap items-center gap-2 rounded-2xl bg-sunken px-4 py-3 text-sm text-ink-2">
+    <p className="mt-6 flex flex-wrap items-center gap-2 rounded-lg bg-sunken px-4 py-3 text-sm text-ink-2">
       <Github className="size-4" />
       {detected ? `Your resume links github.com/${detected}.` : "No GitHub linked."} Link it and skills you show in code get full credit.
-      <Link to="/app" className="font-semibold text-ink underline underline-offset-4">
+      <Link to="/app" className="font-medium text-ink underline underline-offset-4">
         Link GitHub
       </Link>
     </p>
@@ -195,7 +195,7 @@ function ResumeMatches({ resume }: { resume: ResumeAnalysis }) {
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="eyebrow">Best matches</p>
-          <h2 className="mt-1 font-display text-3xl text-ink">Jobs this resume fits</h2>
+          <h2 className="mt-1 font-display text-xl text-ink">Jobs this resume fits</h2>
         </div>
         <Segmented label="Level" value={level} options={[...LEVEL_OPTIONS]} onChange={setLevel} size="sm" />
       </div>
@@ -212,7 +212,7 @@ function ResumeMatches({ resume }: { resume: ResumeAnalysis }) {
           </div>
         )}
         {matches.data && matches.data.items.length > 0 && (
-          <ul className="divide-y-2 divide-rule">
+          <ul className="divide-y divide-rule">
             {matches.data.items.map((m, i) => (
               <MatchRow key={m.job.id} match={m} rank={i + 1} onOpen={() => setOpen(m)} />
             ))}
@@ -232,7 +232,7 @@ const KIND_TONE = { missing: "coral", show: "sun", name_it: "lilac" } as const;
 export function FitPanel({ resume, jobId }: { resume: ResumeAnalysis; jobId: string }) {
   const fit = useQuery({ queryKey: ["fit", jobId, resume.skills.length], queryFn: () => resumeApi.fit(resume, jobId) });
   return (
-    <section className="border-t-2 border-rule-strong/10 px-6 py-6">
+    <section className="border-t border-rule-strong/10 px-6 py-6">
       <p className="eyebrow">Resume fit for this job</p>
       {fit.isPending && <Skeleton className="mt-3 h-24" />}
       {fit.error && <ErrorNote error={fit.error} />}
@@ -245,7 +245,7 @@ function FitBody({ fit, jobId }: { fit: ResumeFit; jobId: string }) {
   return (
     <>
       <div className="mt-3 flex items-end gap-4">
-        <span className="font-display text-6xl leading-none text-ink tabular">{Math.round(fit.coverage)}%</span>
+        <span className="font-display text-4xl leading-none text-ink tabular">{Math.round(fit.coverage)}%</span>
         <span className="pb-1 text-sm text-ink-2">
           coverage · {fit.required_covered} of {fit.required_total} required skills on your resume
         </span>
@@ -254,10 +254,10 @@ function FitBody({ fit, jobId }: { fit: ResumeFit; jobId: string }) {
       {fit.suggestions.length > 0 ? (
         <ol className="mt-5 space-y-3">
           {fit.suggestions.map((s) => (
-            <li key={s.kind + s.skill} className="sticker-sm rounded-2xl bg-surface p-4">
+            <li key={s.kind + s.skill} className="sticker-sm rounded-lg bg-surface p-4">
               <div className="flex flex-wrap items-center gap-2">
                 <Pill tone={KIND_TONE[s.kind]}>{KIND_LABEL[s.kind]}</Pill>
-                <span className="font-semibold text-ink">{s.skill}</span>
+                <span className="font-medium text-ink">{s.skill}</span>
                 {s.importance === "preferred" && <span className="text-xs text-ink-3">nice to have</span>}
               </div>
               <p className="mt-2 text-sm text-ink-2">{s.advice}</p>
@@ -268,11 +268,11 @@ function FitBody({ fit, jobId }: { fit: ResumeFit; jobId: string }) {
           ))}
         </ol>
       ) : (
-        <p className="mt-4 rounded-2xl bg-accent-soft px-4 py-3 text-sm text-ink">Every skill this job lists is shown in your bullets.</p>
+        <p className="mt-4 rounded-lg bg-accent-soft px-4 py-3 text-sm text-ink">Every skill this job lists is shown in your bullets.</p>
       )}
       <Link
         to={`/app/outreach/new?job=${jobId}`}
-        className="sticker-sm pressable mt-5 inline-flex h-11 items-center gap-2 rounded-full bg-coral px-5 text-sm font-semibold text-[#17121f]"
+        className="border border-rule-strong hover:bg-sunken mt-5 inline-flex h-9 items-center gap-2 rounded-md bg-coral text-white px-3.5 text-sm font-medium text-white"
       >
         <Send className="size-4" /> Draft an email about this role
       </Link>

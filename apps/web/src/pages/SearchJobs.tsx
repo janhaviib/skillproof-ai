@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Search } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 import { JobDrawer } from "../components/JobDrawer";
 import { cx, Empty, ErrorNote, PageHeader, Segmented, Skeleton } from "../components/ui";
@@ -20,6 +20,7 @@ export function SearchJobs() {
   const [params, setParams] = useSearchParams();
   const q = params.get("q") ?? "";
   const [draft, setDraft] = useState(q);
+  useEffect(() => setDraft(q), [q]); // a search started from the command menu
   const [mode, setMode] = usePref<SearchMode>("search-mode", "hybrid", ["hybrid", "semantic", "keyword"]);
   const [open, setOpen] = useState<string | null>(null);
 
@@ -36,7 +37,7 @@ export function SearchJobs() {
         Plain language works. Switch how results are found to see the difference between matching words and matching meaning.
       </PageHeader>
 
-      <form onSubmit={submit} className="flex h-14 items-center gap-3 sticker rounded-3xl bg-surface pr-2 pl-5 transition-colors focus-within:border-ink">
+      <form onSubmit={submit} className="flex h-14 items-center gap-3 sticker rounded-xl bg-surface pr-2 pl-5 transition-colors focus-within:border-ink">
         <Search className="size-5 text-ink-3" aria-hidden />
         <input
           value={draft}
@@ -45,7 +46,7 @@ export function SearchJobs() {
           aria-label="Search jobs"
           className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-ink-3"
         />
-        <button type="submit" className="grid size-10 place-items-center rounded-xl bg-ink text-paper hover:bg-ink/88" aria-label="Search">
+        <button type="submit" className="grid size-9 place-items-center rounded-md bg-coral text-white hover:brightness-110" aria-label="Search">
           <ArrowRight className="size-4" />
         </button>
       </form>
@@ -66,7 +67,7 @@ export function SearchJobs() {
                     setDraft(e);
                     setParams({ q: e });
                   }}
-                  className="rounded-full border border-rule bg-surface px-3.5 py-1.5 text-sm text-ink-2 hover:border-ink-3 hover:text-ink"
+                  className="rounded-md border border-rule bg-surface px-3.5 py-1.5 text-sm text-ink-2 hover:border-ink-3 hover:text-ink"
                 >
                   {e}
                 </button>
@@ -88,7 +89,7 @@ export function SearchJobs() {
             <p className="mb-3 text-sm text-ink-3">
               {results.data.items.length} results for <span className="text-ink">“{results.data.query}”</span>
             </p>
-            <ol className="overflow-hidden sticker rounded-3xl bg-surface">
+            <ol className="overflow-hidden sticker rounded-xl bg-surface">
               {results.data.items.map((hit, i) => {
                 const meta = [...where(hit.job), ago(hit.job.posted_at)].filter(Boolean);
                 return (

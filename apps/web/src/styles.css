@@ -1,68 +1,75 @@
 @import "tailwindcss";
-@import "@fontsource-variable/bricolage-grotesque";
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * "Proof in color." Cream paper, near-black ink, chunky ink borders with an offset shadow
- * (a sticker on a page), and four loud colors that each mean one thing:
- *   mint  = proven (your code shows it)      sun   = worth learning
- *   coral = action (the one thing to do)     lilac = information, the agent
+ * "Precise tool." Dark first, a grey scale that carries the layout, one sharp indigo for
+ * action, and three quiet colours that only ever mean one thing:
+ *   green = proven (your code or resume shows it)   amber = worth learning   red = problem
+ * Token names are historical: coral is the action colour, mint/lilac/sun/sky are tints.
  */
 :root {
-  --paper: #fff6ea;
+  --paper: #ffffff;
   --surface: #ffffff;
-  --sunken: #f7ead8;
-  --ink: #17121f;
-  --ink-2: #463f52;
-  --ink-3: #7d7488;
-  --rule: #eadccb;
-  --rule-strong: #17121f;
-  --accent: #0b7a4b; /* proven: text, icons and fills */
+  --sunken: #f4f4f5;
+  --ink: #18181b;
+  --ink-2: #52525b;
+  --ink-3: #8b8b94;
+  --rule: #e7e7ea;
+  --rule-strong: #d4d4d8;
+  --accent: #16824f; /* proven */
   --accent-ink: #ffffff;
-  --accent-soft: #c9f5de;
-  --brass: #8a5a00; /* worth learning */
-  --brass-soft: #ffe08a;
-  --danger: #c2361b;
-  --danger-soft: #ffe1d8;
-  --coral: #ff6a45;
-  --coral-soft: #ffd6c9;
-  --sun: #ffc83d;
-  --mint: #7ee2b0;
-  --lilac: #c7b8ff;
-  --lilac-soft: #ece6ff;
-  --sky: #9fd8ff;
-  --sticker: #17121f;
-  --shadow: 4px 4px 0 var(--sticker);
+  --accent-soft: #e9f6ef;
+  --brass: #a16207; /* worth learning */
+  --brass-soft: #fdf6e6;
+  --danger: #d03b3b;
+  --danger-soft: #fdeeee;
+  --coral: #5e6ad2; /* action */
+  --coral-soft: #eef0fb;
+  --sun: #fdf6e6;
+  --mint: #e9f6ef;
+  --lilac: #eef0fb;
+  --lilac-soft: #f5f6fd;
+  --sky: #ecf5fb;
+  --sticker: transparent;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+  --chart-1: #22a06b;
+  --chart-2: #5e6ad2;
+  --chart-3: #d9a12b;
+  --chart-4: #4ea7e0;
 }
 
 .dark {
-  --paper: #120f18;
-  --surface: #1c1824;
-  --sunken: #0c0a10;
-  --ink: #fff4e6;
-  --ink-2: #d3c9d9;
-  --ink-3: #998fa3;
-  --rule: #2e2838;
-  --rule-strong: #fff4e6;
-  --accent: #7ee2b0;
-  --accent-ink: #0c2418;
-  --accent-soft: #173a2a;
-  --brass: #ffc83d;
-  --brass-soft: #3a2d0c;
-  --danger: #ff9a80;
-  --danger-soft: #3b1a12;
-  --coral: #ff7b59;
-  --coral-soft: #3c1d15;
-  --sun: #ffc83d;
-  --mint: #7ee2b0;
-  --lilac: #b3a1ff;
-  --lilac-soft: #241d3d;
-  --sky: #7cc6f5;
-  --sticker: #000000;
-  --shadow: 4px 4px 0 var(--sticker);
+  --paper: #08090a;
+  --surface: #0f1012;
+  --sunken: #16171a;
+  --ink: #f4f4f5;
+  --ink-2: #a3a5ad;
+  --ink-3: #6c6f78;
+  --rule: #1f2125;
+  --rule-strong: #2c2e34;
+  --accent: #4cc38a;
+  --accent-ink: #ffffff;
+  --accent-soft: #0f2219;
+  --brass: #e2a83c;
+  --brass-soft: #221b0e;
+  --danger: #f07171;
+  --danger-soft: #2a1313;
+  --coral: #5e6ad2;
+  --coral-soft: #171a30;
+  --sun: #221b0e;
+  --mint: #0f2219;
+  --lilac: #171a30;
+  --lilac-soft: #121428;
+  --sky: #0e1d29;
+  --sticker: transparent;
+  --shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset;
+  --chart-1: #4cc38a;
+  --chart-2: #7180e8;
+  --chart-3: #e2a83c;
+  --chart-4: #5fb3ea;
 }
 
 @theme inline {
@@ -89,10 +96,14 @@
   --color-lilac-soft: var(--lilac-soft);
   --color-sky: var(--sky);
   --color-sticker: var(--sticker);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
   --shadow-float: var(--shadow);
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, "SFMono-Regular", monospace;
-  --font-display: "Bricolage Grotesque Variable", "Geist Variable", ui-sans-serif, sans-serif;
+  --font-display: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {
@@ -101,6 +112,7 @@
     color: var(--ink);
     font-family: var(--font-sans);
     font-feature-settings: "ss01", "cv11";
+    font-size: 15px;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
@@ -108,13 +120,12 @@
     min-height: 100dvh;
   }
   ::selection {
-    background: var(--sun);
-    color: #17121f;
+    background: color-mix(in srgb, var(--coral) 40%, transparent);
   }
   :focus-visible {
-    outline: 3px solid var(--coral);
+    outline: 2px solid var(--coral);
     outline-offset: 2px;
-    border-radius: 10px;
+    border-radius: 6px;
   }
   button {
     cursor: pointer;
@@ -125,52 +136,57 @@
 }
 
 @layer components {
-  /* Display type: heavy and tight. */
+  /* Display type: tight, not heavy. */
   .font-display {
-    font-weight: 760;
-    letter-spacing: -0.035em;
+    font-weight: 600;
+    letter-spacing: -0.025em;
   }
-  /* A card that sits on the page like a sticker: ink border, hard offset shadow. */
-  .sticker {
-    border: 2px solid var(--rule-strong);
+  /* A panel: hairline border, no shadow. (Old name kept so every page follows.) */
+  .sticker,
+  .sticker-sm {
+    border: 1px solid var(--rule);
     box-shadow: var(--shadow);
   }
-  .sticker-sm {
-    border: 2px solid var(--rule-strong);
-    box-shadow: 2px 2px 0 var(--sticker);
-  }
-  /* Press-down interaction for anything with a sticker shadow. */
   .pressable {
     transition:
-      transform 0.12s cubic-bezier(0.3, 0.7, 0.4, 1.4),
-      box-shadow 0.12s ease;
+      background-color 0.12s ease,
+      border-color 0.12s ease,
+      filter 0.12s ease;
   }
   .pressable:hover:not(:disabled) {
-    transform: translate(-1px, -1px);
-    box-shadow: 5px 5px 0 var(--sticker);
+    filter: brightness(1.1);
   }
   .pressable:active:not(:disabled) {
-    transform: translate(3px, 3px);
-    box-shadow: 1px 1px 0 var(--sticker);
+    filter: brightness(0.95);
   }
-  /* A marker-pen highlight behind a word. */
+  /* Emphasis in headlines: a quiet fade instead of a marker pen. */
   .highlight {
-    background: linear-gradient(transparent 55%, var(--sun) 55%, var(--sun) 92%, transparent 92%);
-    padding: 0 0.08em;
-  }
-  .dark .highlight {
-    background: linear-gradient(transparent 55%, #6b4f00 55%, #6b4f00 92%, transparent 92%);
+    background: linear-gradient(90deg, var(--ink), var(--ink-3));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
   }
   .dotgrid {
-    background-image: radial-gradient(var(--rule) 1.2px, transparent 1.2px);
-    background-size: 22px 22px;
+    background-image:
+      linear-gradient(var(--rule) 1px, transparent 1px),
+      linear-gradient(90deg, var(--rule) 1px, transparent 1px);
+    background-size: 56px 56px;
+  }
+  kbd {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    border: 1px solid var(--rule-strong);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    padding: 0 0.35em;
+    color: var(--ink-3);
   }
   /* Small uppercase mono label: the "caption" voice of the interface. */
   .eyebrow {
     font-family: var(--font-mono);
     font-size: 0.6875rem;
-    font-weight: 600;
-    letter-spacing: 0.1em;
+    font-weight: 500;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--ink-3);
   }

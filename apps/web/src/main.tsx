@@ -31,7 +31,7 @@ function NotFound() {
     <div className="grid min-h-dvh place-items-center px-6 text-center">
       <div>
         <p className="eyebrow">404</p>
-        <h1 className="mt-3 font-display text-6xl text-ink">Nothing here.</h1>
+        <h1 className="mt-3 font-display text-3xl text-ink">Nothing here.</h1>
         <Link to="/" className="mt-6 inline-block text-sm text-ink-2 underline underline-offset-4 hover:text-ink">
           Back to the start
         </Link>

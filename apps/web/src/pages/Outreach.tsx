@@ -58,11 +58,11 @@ export function Outreach() {
         {items.length === 0 ? (
           <Empty title="Nothing here yet">
             Open a job from{" "}
-            <Link to="/app/matches" className="font-semibold text-ink underline underline-offset-4">
+            <Link to="/app/matches" className="font-medium text-ink underline underline-offset-4">
               Matches
             </Link>{" "}
             or{" "}
-            <Link to="/app/resume" className="font-semibold text-ink underline underline-offset-4">
+            <Link to="/app/resume" className="font-medium text-ink underline underline-offset-4">
               Resume
             </Link>{" "}
             and press <b>Reach out</b>.
@@ -88,7 +88,7 @@ function Stat({ label, value, tone }: { label: string; value: string; tone: "pla
   return (
     <Card tone={tone} className="p-4">
       <p className="eyebrow">{label}</p>
-      <p className="mt-1 font-display text-4xl leading-none text-ink tabular">{value}</p>
+      <p className="mt-1 font-display text-2xl leading-none text-ink tabular">{value}</p>
     </Card>
   );
 }
@@ -105,7 +105,7 @@ function TrackerRow({ item, all, dnc, followUpDue }: { item: OutreachItem; all: 
   const subject = followUpDue ? `Re: ${item.subject}` : item.subject;
   const body = followUpDue ? followUpBody(item) : item.body;
   return (
-    <li className="sticker rounded-3xl bg-surface p-5">
+    <li className="sticker rounded-xl bg-surface p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -115,7 +115,7 @@ function TrackerRow({ item, all, dnc, followUpDue }: { item: OutreachItem; all: 
               {item.sentAt ? `sent ${ago(item.sentAt)}` : `drafted ${ago(item.createdAt)}`}
             </span>
           </div>
-          <p className="mt-2 truncate font-semibold text-ink">
+          <p className="mt-2 truncate font-medium text-ink">
             {item.jobTitle} <span className="font-normal text-ink-3">at {item.company}</span>
           </p>
           <p className="mt-0.5 truncate text-sm text-ink-2">
@@ -132,7 +132,7 @@ function TrackerRow({ item, all, dnc, followUpDue }: { item: OutreachItem; all: 
                 href={gmailComposeUrl(item.contact.email, subject, body)}
                 target="_blank"
                 rel="noreferrer"
-                className="sticker-sm pressable inline-flex h-9 items-center gap-1.5 rounded-full bg-coral px-4 text-sm font-semibold text-[#17121f]"
+                className="border border-rule-strong hover:bg-sunken inline-flex h-9 items-center gap-1.5 rounded-md bg-coral text-white px-4 text-sm font-medium text-white"
               >
                 <Mail className="size-4" /> {followUpDue ? "Follow up in Gmail" : "Open in Gmail"}
               </a>
@@ -167,9 +167,9 @@ function TrackerRow({ item, all, dnc, followUpDue }: { item: OutreachItem; all: 
         </div>
       </div>
       <details className="mt-3">
-        <summary className="cursor-pointer text-xs font-semibold text-ink-3 hover:text-ink">Show email</summary>
-        <div className="mt-2 rounded-2xl bg-sunken p-4 text-sm whitespace-pre-line text-ink-2">
-          <p className="font-semibold text-ink">{item.subject}</p>
+        <summary className="cursor-pointer text-xs font-medium text-ink-3 hover:text-ink">Show email</summary>
+        <div className="mt-2 rounded-lg bg-sunken p-4 text-sm whitespace-pre-line text-ink-2">
+          <p className="font-medium text-ink">{item.subject}</p>
           <p className="mt-2">{item.body}</p>
         </div>
       </details>
@@ -206,7 +206,7 @@ function DoNotContact({ list }: { list: string[] }) {
         rows={4}
         aria-label="Do-not-contact list"
         placeholder={"someone@company.com\ncompany.com"}
-        className="mt-3 w-full rounded-2xl border-2 border-rule-strong bg-paper p-3 font-mono text-[13px] text-ink outline-none"
+        className="mt-3 w-full rounded-lg border border-rule-strong bg-paper p-3 font-mono text-[13px] text-ink outline-none"
       />
       <Button variant="secondary" className="mt-3 h-9" onClick={() => outreachStore.setDoNotContact(text.split(/\s+/))}>
         Save list
@@ -226,7 +226,7 @@ export function OutreachNew() {
   if (!jobId) return <Navigate404 />;
   return (
     <div className="mx-auto max-w-5xl px-5 py-10 sm:px-8">
-      <Link to="/app/outreach" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-2 hover:text-ink">
+      <Link to="/app/outreach" className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-2 hover:text-ink">
         <ArrowLeft className="size-4" /> Outreach
       </Link>
       <div className="mt-4">
@@ -285,7 +285,7 @@ function ContactPicker({ jobId, selected, onSelect }: { jobId: string; selected:
         <>
           <p className="mt-2 text-xs leading-relaxed text-ink-3">{contacts.data.notice}</p>
           {list.length === 0 ? (
-            <p className="mt-4 rounded-2xl bg-sunken px-4 py-3 text-sm text-ink-2">
+            <p className="mt-4 rounded-lg bg-sunken px-4 py-3 text-sm text-ink-2">
               No public address for {contacts.data.company} yet. Add a name below (we'll suggest address formats) or type one you
               found yourself.
             </p>
@@ -300,7 +300,7 @@ function ContactPicker({ jobId, selected, onSelect }: { jobId: string; selected:
                       aria-checked={active}
                       onClick={() => onSelect(c)}
                       className={cx(
-                        "w-full rounded-2xl border-2 p-3 text-left transition-all",
+                        "w-full rounded-lg border p-3 text-left transition-all",
                         active ? "sticker-sm border-rule-strong bg-lilac-soft" : "border-rule hover:border-rule-strong",
                       )}
                     >
@@ -312,7 +312,7 @@ function ContactPicker({ jobId, selected, onSelect }: { jobId: string; selected:
                         )}
                         {c.role !== "unknown" && <span className="text-xs text-ink-3">{c.role}</span>}
                       </span>
-                      <span className="mt-1.5 block text-sm font-semibold text-ink">{c.name ?? c.email}</span>
+                      <span className="mt-1.5 block text-sm font-medium text-ink">{c.name ?? c.email}</span>
                       <span className="block font-mono text-[12px] text-ink-2">{c.email}</span>
                       {c.source_url && (
                         <a href={c.source_url} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs text-ink-3 underline">
@@ -329,13 +329,13 @@ function ContactPicker({ jobId, selected, onSelect }: { jobId: string; selected:
       )}
 
       <form
-        className="mt-5 space-y-2 border-t-2 border-rule pt-4"
+        className="mt-5 space-y-2 border-t border-rule pt-4"
         onSubmit={(e) => {
           e.preventDefault();
           if (first.trim()) setPerson({ first_name: first.trim(), last_name: last.trim() });
         }}
       >
-        <p className="text-sm font-semibold text-ink">Know a name? (from the company's team page or a talk)</p>
+        <p className="text-sm font-medium text-ink">Know a name? (from the company's team page or a talk)</p>
         <div className="grid grid-cols-2 gap-2">
           <Input label="First name" value={first} onChange={setFirst} />
           <Input label="Last name" value={last} onChange={setLast} />
@@ -365,11 +365,11 @@ function ContactPicker({ jobId, selected, onSelect }: { jobId: string; selected:
 function Input({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   return (
     <label className="block flex-1">
-      <span className="text-xs font-semibold text-ink-3">{label}</span>
+      <span className="text-xs font-medium text-ink-3">{label}</span>
       <input
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 h-10 w-full rounded-full border-2 border-rule-strong bg-paper px-4 text-sm text-ink outline-none"
+        className="mt-1 h-10 w-full rounded-md border border-rule-strong bg-paper px-4 text-sm text-ink outline-none"
       />
     </label>
   );
@@ -436,9 +436,9 @@ function Composer({ jobId, jobTitle, company, contact }: { jobId: string; jobTit
     <Card tone="plain" className="p-6">
       <p className="font-display text-2xl text-ink">Your email</p>
       {!login && !kit.resume && (
-        <p className="mt-3 rounded-2xl bg-brass-soft px-4 py-3 text-sm text-ink">
-          A good email shows proof. <Link to="/app/resume" className="font-semibold underline">Upload a resume</Link> or{" "}
-          <Link to="/app" className="font-semibold underline">link GitHub</Link> first.
+        <p className="mt-3 rounded-lg bg-brass-soft px-4 py-3 text-sm text-ink">
+          A good email shows proof. <Link to="/app/resume" className="font-medium underline">Upload a resume</Link> or{" "}
+          <Link to="/app" className="font-medium underline">link GitHub</Link> first.
         </p>
       )}
       <div className="mt-4 flex flex-wrap items-end gap-2">
@@ -459,22 +459,22 @@ function Composer({ jobId, jobTitle, company, contact }: { jobId: string; jobTit
       {draft && (
         <div className="mt-6 space-y-3">
           <label className="block">
-            <span className="text-xs font-semibold text-ink-3">Subject</span>
+            <span className="text-xs font-medium text-ink-3">Subject</span>
             <input
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
-              className="mt-1 h-11 w-full rounded-2xl border-2 border-rule-strong bg-paper px-4 text-sm font-semibold text-ink outline-none"
+              className="mt-1 h-9 w-full rounded-lg border border-rule-strong bg-paper px-4 text-sm font-medium text-ink outline-none"
             />
           </label>
           <label className="block">
-            <span className="text-xs font-semibold text-ink-3">
+            <span className="text-xs font-medium text-ink-3">
               Body · {body.split(/\s+/).filter(Boolean).length} words · {draft.source === "llm" ? "written by the model, checked by code" : "template"}
             </span>
             <textarea
               value={body}
               onChange={(e) => setBody(e.target.value)}
               rows={12}
-              className="mt-1 w-full rounded-2xl border-2 border-rule-strong bg-paper p-4 text-[14px] leading-relaxed text-ink outline-none"
+              className="mt-1 w-full rounded-lg border border-rule-strong bg-paper p-4 text-[14px] leading-relaxed text-ink outline-none"
             />
           </label>
 
@@ -490,7 +490,7 @@ function Composer({ jobId, jobTitle, company, contact }: { jobId: string; jobTit
                 aria-disabled={!ready}
                 onClick={(e) => (ready ? save() : e.preventDefault())}
                 className={cx(
-                  "sticker-sm inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold text-[#17121f]",
+                  "inline-flex h-9 items-center gap-2 rounded-md px-4 text-sm font-medium text-white",
                   ready ? "pressable bg-coral" : "cursor-not-allowed bg-sunken text-ink-3",
                 )}
               >
@@ -498,7 +498,7 @@ function Composer({ jobId, jobTitle, company, contact }: { jobId: string; jobTit
               </a>
             ) : null}
             {contact && !blocker && ready && (
-              <a href={mailtoUrl(contact.email, subject, body)} onClick={save} className="text-sm font-semibold text-ink underline underline-offset-4">
+              <a href={mailtoUrl(contact.email, subject, body)} onClick={save} className="text-sm font-medium text-ink underline underline-offset-4">
                 other mail app
               </a>
             )}
@@ -534,15 +534,15 @@ function Composer({ jobId, jobTitle, company, contact }: { jobId: string; jobTit
 }
 
 const CHOICE_LABEL: Record<string, string> = { send: "Send", revise: "Revise", dont_send: "Don't send" };
-const CHOICE_COLOR: Record<string, string> = { send: "bg-mint", revise: "bg-sun", dont_send: "bg-coral" };
+const CHOICE_COLOR: Record<string, string> = { send: "bg-chart-1", revise: "bg-chart-3", dont_send: "bg-danger" };
 
 function Verdict({ review, pending }: { review: Review; pending: boolean }) {
   const { decision, checks } = review;
   return (
-    <div className={cx("rounded-2xl border-2 border-rule-strong bg-sunken p-4 transition-opacity", pending && "opacity-60")}>
+    <div className={cx("rounded-lg border border-rule-strong bg-sunken p-4 transition-opacity", pending && "opacity-60")}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm font-semibold text-ink">
-          Verdict: <span className="font-display text-lg">{CHOICE_LABEL[decision.choice] ?? decision.choice}</span>
+        <p className="text-sm font-medium text-ink">
+          Verdict: <span className="font-display text-base">{CHOICE_LABEL[decision.choice] ?? decision.choice}</span>
         </p>
         <span className="text-[11px] text-ink-3">
           judge: {decision.source} · sends only above {Math.round(decision.threshold * 100)}% and with every check passing
@@ -551,8 +551,8 @@ function Verdict({ review, pending }: { review: Review; pending: boolean }) {
       <div className="mt-3 space-y-1.5" aria-label="Decision probabilities">
         {Object.entries(decision.probabilities).map(([choice, p]) => (
           <div key={choice} className="grid grid-cols-[6rem_1fr_3rem] items-center gap-2 text-xs">
-            <span className="font-semibold text-ink-2">{CHOICE_LABEL[choice] ?? choice}</span>
-            <span className="h-2.5 overflow-hidden rounded-full border-[1.5px] border-rule-strong bg-surface">
+            <span className="font-medium text-ink-2">{CHOICE_LABEL[choice] ?? choice}</span>
+            <span className="h-1.5 overflow-hidden rounded-full bg-surface">
               <span className={cx("block h-full", CHOICE_COLOR[choice])} style={{ width: `${Math.round(p * 100)}%` }} />
             </span>
             <span className="text-right font-mono text-ink-2 tabular">{Math.round(p * 100)}%</span>
@@ -562,9 +562,9 @@ function Verdict({ review, pending }: { review: Review; pending: boolean }) {
       <ul className="mt-4 grid gap-1.5 sm:grid-cols-2">
         {checks.map((c) => (
           <li key={c.id} className="flex items-start gap-2 text-xs" title={c.detail}>
-            <span className={cx("mt-0.5 size-3 shrink-0 rounded-full border-[1.5px] border-rule-strong", c.ok ? "bg-mint" : "bg-coral")} />
+            <span className={cx("mt-1 size-2 shrink-0 rounded-full", c.ok ? "bg-chart-1" : "bg-danger")} />
             <span>
-              <span className="font-semibold text-ink">{c.label}</span>
+              <span className="font-medium text-ink">{c.label}</span>
               {!c.ok && <span className="text-ink-2"> · {c.detail}</span>}
             </span>
           </li>

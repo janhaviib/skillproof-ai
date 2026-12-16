@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { Avatar, ThemeToggle, Wordmark } from "../components/Brand";
 import { Button, ErrorNote, StatusDot } from "../components/ui";
+import { CommandMenu } from "../components/CommandMenu";
 import { COMPANIES } from "../lib/companies";
 import { api } from "../lib/api";
 import { setLogin, useLogin } from "../lib/session";
@@ -45,83 +46,87 @@ export function Landing() {
 
   return (
     <div className="relative min-h-dvh overflow-hidden">
-      <div aria-hidden className="dotgrid pointer-events-none absolute inset-x-0 top-0 h-[900px] [mask-image:linear-gradient(to_bottom,black,transparent)]" />
-      <header className="relative mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
-        <Wordmark />
-        <nav className="flex items-center gap-1 text-sm font-semibold">
-          <a href="#how" className="rounded-full px-3 py-2 text-ink-2 hover:bg-sunken hover:text-ink">
-            How it works
-          </a>
-          <Link to="/app/search" className="hidden rounded-full px-3 py-2 text-ink-2 hover:bg-sunken hover:text-ink sm:block">
-            Browse jobs
-          </Link>
-          <a
-            href="https://github.com/janhaviib/skillproof-ai"
-            target="_blank"
-            rel="noreferrer"
-            className="hidden rounded-full px-3 py-2 text-ink-2 hover:bg-sunken hover:text-ink sm:block"
-          >
-            Source
-          </a>
-          <ThemeToggle />
-        </nav>
+      <CommandMenu />
+      <div
+        aria-hidden
+        className="dotgrid pointer-events-none absolute inset-x-0 top-0 h-[720px] opacity-60 [mask-image:radial-gradient(ellipse_at_top,black_20%,transparent_70%)]"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute top-[-280px] left-1/2 h-[560px] w-[900px] -translate-x-1/2 rounded-full bg-coral/15 blur-[120px]"
+      />
+
+      <header className="relative border-b border-rule/60">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-6">
+          <Wordmark />
+          <nav className="flex items-center gap-1 text-[13px]">
+            <a href="#how" className="rounded-md px-3 py-1.5 text-ink-2 hover:text-ink">
+              How it works
+            </a>
+            <Link to="/app/search" className="hidden rounded-md px-3 py-1.5 text-ink-2 hover:text-ink sm:block">
+              Browse jobs
+            </Link>
+            <a
+              href="https://github.com/janhaviib/skillproof-ai"
+              target="_blank"
+              rel="noreferrer"
+              className="hidden rounded-md px-3 py-1.5 text-ink-2 hover:text-ink sm:block"
+            >
+              GitHub
+            </a>
+            <ThemeToggle />
+          </nav>
+        </div>
       </header>
 
-      <main className="relative mx-auto grid max-w-6xl gap-14 px-6 pt-8 pb-20 lg:grid-cols-[1.2fr_0.8fr] lg:items-center lg:pt-16">
-        <section className="rise">
-          <span className="sticker-sm inline-flex -rotate-1 items-center gap-2 rounded-full bg-sun px-3 py-1 text-xs font-bold text-[#17121f]">
-            <Sparkles className="size-3.5" /> Free for students. No sign-up.
+      <main className="relative mx-auto max-w-6xl px-6">
+        <section className="rise mx-auto max-w-3xl pt-20 pb-14 text-center sm:pt-28">
+          <span className="inline-flex items-center gap-2 rounded-full border border-rule-strong bg-surface/80 px-3 py-1 text-xs text-ink-2">
+            <span className="size-1.5 rounded-full bg-accent" />
+            {jobs.data !== undefined ? `${jobs.data.toLocaleString()} live roles indexed` : "Free for students · no sign-up"}
           </span>
-          <h1 className="mt-6 font-display text-[3.6rem] leading-[0.92] text-ink sm:text-[5.6rem]">
+          <h1 className="mt-6 font-display text-[2.75rem] leading-[1.05] text-ink sm:text-[4.25rem]">
             Don't list it.
             <br />
-            <span className="relative inline-block">
-              <span className="relative z-10">Prove it.</span>
-              <svg aria-hidden viewBox="0 0 300 24" className="absolute -bottom-1 left-0 z-0 h-5 w-full text-coral" preserveAspectRatio="none">
-                <path d="M3 17 C 60 5, 120 5, 170 13 S 260 21, 297 7" fill="none" stroke="currentColor" strokeWidth="8" strokeLinecap="round" />
-              </svg>
-            </span>
+            <span className="highlight">Prove it.</span>
           </h1>
-          <p className="mt-7 max-w-xl text-lg leading-relaxed text-ink-2">
-            SkillProof reads your GitHub and your resume, pins every skill to the line that shows it, ranks live jobs by real fit,
-            and helps you write to the right person, with your proof in the email.
+          <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-ink-2 sm:text-lg">
+            SkillProof reads your GitHub and resume, pins every skill to the line that shows it, ranks live jobs by real fit, and
+            helps you write to the right person with your proof in the email.
           </p>
 
-          <form onSubmit={submit} className="mt-9 max-w-xl" noValidate>
-            <label htmlFor="login" className="eyebrow">
+          <form onSubmit={submit} className="mx-auto mt-9 max-w-md text-left" noValidate>
+            <label htmlFor="login" className="sr-only">
               Start with your GitHub
             </label>
-            <div className="mt-2 flex flex-col gap-3 sm:flex-row">
-              <div className="flex h-14 shrink-0 items-center rounded-full border-2 border-rule-strong bg-surface pl-5 shadow-[4px_4px_0_var(--sticker)] transition-transform focus-within:-translate-y-0.5 sm:flex-1">
-                <span className="font-mono text-sm text-ink-3 select-none">github.com/</span>
-                <input
-                  id="login"
-                  value={value}
-                  onChange={(e) => setValue(e.target.value)}
-                  onBlur={() => setTouched(true)}
-                  autoComplete="username"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  placeholder="your-username"
-                  aria-invalid={touched && !!value && !valid}
-                  className="h-full min-w-0 flex-1 bg-transparent pr-4 font-mono text-[15px] text-ink outline-none placeholder:text-ink-3/60"
-                />
-              </div>
-              <Button type="submit" busy={start.isPending} className="h-14 px-7 text-[15px]">
+            <div className="flex h-11 items-center rounded-lg border border-rule-strong bg-surface p-1 pl-3 transition-colors focus-within:border-coral">
+              <span className="font-mono text-[13px] text-ink-3 select-none">github.com/</span>
+              <input
+                id="login"
+                value={value}
+                onChange={(e) => setValue(e.target.value)}
+                onBlur={() => setTouched(true)}
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder="your-username"
+                aria-invalid={touched && !!value && !valid}
+                className="h-full min-w-0 flex-1 bg-transparent pr-2 font-mono text-[13px] text-ink outline-none placeholder:text-ink-3/60"
+              />
+              <Button type="submit" busy={start.isPending} className="h-full">
                 Read my code
-                {!start.isPending && <ArrowRight className="size-4" />}
+                {!start.isPending && <ArrowRight className="size-3.5" />}
               </Button>
             </div>
-            <p className="mt-3 text-[13px] text-ink-3">
+            <p className="mt-3 text-center text-[13px] text-ink-3">
               {touched && value && !valid ? (
                 "That doesn't look like a GitHub username."
               ) : (
                 <>
                   Public repositories only. No GitHub?{" "}
-                  <Link to="/app/resume" className="font-semibold text-ink underline underline-offset-4">
+                  <Link to="/app/resume" className="text-ink underline decoration-rule-strong underline-offset-4 hover:decoration-ink">
                     Start with your resume
                   </Link>
-                  .
                 </>
               )}
             </p>
@@ -135,47 +140,62 @@ export function Landing() {
           {saved && (
             <button
               onClick={() => navigate("/app")}
-              className="sticker-sm pressable mt-8 inline-flex items-center gap-3 rounded-full bg-surface py-1.5 pr-4 pl-1.5 text-sm text-ink-2"
+              className="mt-6 inline-flex items-center gap-2 rounded-md px-2 py-1 text-[13px] text-ink-2 hover:bg-sunken hover:text-ink"
             >
-              <Avatar login={saved} size={28} />
-              Continue as <span className="font-semibold text-ink">{saved}</span>
+              <Avatar login={saved} size={20} />
+              Continue as <span className="font-medium text-ink">{saved}</span>
               <ArrowRight className="size-3.5" />
             </button>
           )}
+          <p className="mt-6 hidden text-xs text-ink-3 sm:block">
+            Press <kbd>⌘</kbd> <kbd>K</kbd> anywhere to jump around.
+          </p>
         </section>
 
-        <section className="rise [animation-delay:120ms]" aria-label="Example result">
+        <section className="rise relative mx-auto max-w-4xl [animation-delay:120ms]" aria-label="Example result">
           <Specimen />
         </section>
-      </main>
 
-      <Marquee count={jobs.data} />
+        <section className="mt-20 border-y border-rule">
+          <dl className="grid grid-cols-2 divide-rule sm:grid-cols-4 sm:divide-x">
+            {[
+              [jobs.data !== undefined ? jobs.data.toLocaleString() : "5,000+", "live roles, refreshed daily"],
+              [String(COMPANIES.length), "company job boards"],
+              ["2–80 ms", "hybrid search latency"],
+              ["0", "emails sent for you, ever"],
+            ].map(([value, label]) => (
+              <div key={label} className="px-6 py-6">
+                <dt className="font-display text-2xl text-ink tabular">{value}</dt>
+                <dd className="mt-1 text-xs text-ink-3">{label}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
 
-      <section id="how" className="relative">
-        <div className="mx-auto max-w-6xl px-6 py-20">
-          <h2 className="max-w-2xl font-display text-[2.6rem] leading-[1] text-ink sm:text-[3.4rem]">
-            Three things, done <span className="highlight">honestly</span>.
+        <section id="how" className="py-20">
+          <p className="eyebrow">How it works</p>
+          <h2 className="mt-3 max-w-xl font-display text-3xl leading-tight text-ink sm:text-4xl">
+            Three steps, <span className="highlight">each one checkable</span>.
           </h2>
-          <ol className="mt-12 grid gap-6 md:grid-cols-3">
+          <ol className="mt-10 grid gap-px overflow-hidden rounded-xl border border-rule bg-rule md:grid-cols-3">
             {STEPS.map((s, i) => (
-              <li
-                key={s.title}
-                className={`sticker rounded-3xl p-6 transition-transform hover:-rotate-1 ${s.tone}`}
-                style={{ transform: `rotate(${[-1, 0.6, -0.4][i]}deg)` }}
-              >
-                <span className="sticker-sm grid size-11 place-items-center rounded-2xl bg-surface text-ink">
-                  <s.icon className="size-5" strokeWidth={2.2} />
-                </span>
-                <h3 className="mt-5 font-display text-3xl text-ink">{s.title}</h3>
-                <p className="mt-2 text-[15px] leading-relaxed text-ink-2">{s.body}</p>
+              <li key={s.title} className="bg-paper p-6">
+                <div className="flex items-center gap-3">
+                  <span className="grid size-8 place-items-center rounded-md border border-rule-strong bg-surface text-ink-2">
+                    <s.icon className="size-4" strokeWidth={1.8} />
+                  </span>
+                  <span className="font-mono text-xs text-ink-3">0{i + 1}</span>
+                </div>
+                <h3 className="mt-5 text-base font-semibold text-ink">{s.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-ink-2">{s.body}</p>
               </li>
             ))}
           </ol>
-        </div>
-      </section>
+        </section>
+      </main>
 
-      <footer className="relative border-t-2 border-rule-strong">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-8 text-xs text-ink-3">
+      <footer className="relative border-t border-rule">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-6 text-xs text-ink-3">
           <span>SkillProof · open source, free to run, measured in public.</span>
           <span className="font-mono">Greenhouse · Lever · GitHub</span>
         </div>
@@ -188,102 +208,78 @@ const STEPS = [
   {
     title: "Proof",
     icon: Sparkles,
-    tone: "bg-accent-soft",
-    body: "We read your code at a fixed commit and your resume in memory. A skill counts as proven only when we can point at the lines that use it.",
+    body: "Your code is read at a fixed commit and your resume in memory. A skill counts as proven only when we can point at the lines that use it.",
   },
   {
     title: "Fit",
     icon: FileText,
-    tone: "bg-lilac-soft",
-    body: "Thousands of live postings, scored on skills, meaning, level and freshness. Every score comes apart into parts you can check, with the fixes that would raise it.",
+    body: "Thousands of live postings, scored on skills, meaning, level and freshness. Every score comes apart into parts you can check, with the fixes that raise it.",
   },
   {
     title: "Reach",
     icon: Send,
-    tone: "bg-coral-soft",
     body: "Find who to write to from public sources, get a short draft that cites your proof, and send it yourself. Capped daily, one follow-up, never spam.",
   },
 ];
 
-function Marquee({ count }: { count: number | undefined }) {
-  const row = [...COMPANIES, ...COMPANIES];
-  return (
-    <div className="relative border-y-2 border-rule-strong bg-ink py-4 text-paper" aria-label="Companies in the index">
-      <div className="flex w-max gap-10 marquee">
-        {row.map((c, i) => (
-          <span key={i} className="flex items-center gap-10 font-display text-2xl whitespace-nowrap">
-            {c}
-            <span aria-hidden className="text-coral">✦</span>
-          </span>
-        ))}
-      </div>
-      {count !== undefined && (
-        <span className="sticker-sm absolute top-1/2 right-6 hidden -translate-y-1/2 rotate-2 rounded-full bg-sun px-3 py-1 text-xs font-bold text-[#17121f] md:block">
-          {count.toLocaleString()} live roles
-        </span>
-      )}
-    </div>
-  );
-}
-
-/** An illustrative result card, drawn with the real components' visual language. */
+/** An illustrative result, drawn like the app itself: a window with a match list and detail. */
 function Specimen() {
+  const rows = [
+    { title: "Backend Engineer Intern", company: "Remote · 3d ago", score: 87, w: [48, 17, 15, 7] },
+    { title: "Platform Engineer, New Grad", company: "Bengaluru · 1w ago", score: 74, w: [38, 16, 14, 6] },
+    { title: "Software Engineer Intern, APIs", company: "Hybrid · 2w ago", score: 69, w: [33, 17, 13, 6] },
+  ];
+  const colors = ["bg-chart-1", "bg-chart-2", "bg-chart-3", "bg-chart-4"];
   return (
-    <div className="relative mx-auto max-w-md">
-      <span
-        className="sticker-sm wobble absolute -top-6 -left-6 z-10 rounded-full bg-mint px-3 py-1.5 text-xs font-bold text-[#17121f]"
-        style={{ ["--tilt" as string]: "-8deg" }}
-      >
-        proven in code ✓
-      </span>
-      <span
-        className="sticker-sm wobble absolute -right-4 -bottom-5 z-10 rounded-full bg-sun px-3 py-1.5 text-xs font-bold text-[#17121f] [animation-delay:1.2s]"
-        style={{ ["--tilt" as string]: "6deg" }}
-      >
-        +6.1 if you learn Kubernetes
-      </span>
-      <div className="sticker rotate-1 rounded-3xl bg-surface">
-        <div className="flex items-center justify-between border-b-2 border-rule-strong px-5 py-3">
-          <span className="eyebrow">Example match</span>
-          <span className="font-mono text-[11px] text-ink-3">commit 4f2a9c1</span>
-        </div>
-        <div className="px-5 pt-5 pb-4">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="text-[15px] font-semibold text-ink">Backend Engineer Intern</p>
-              <p className="mt-0.5 text-sm text-ink-3">Remote · posted 3d ago</p>
-            </div>
-            <span className="font-display text-6xl leading-none text-ink tabular">87</span>
-          </div>
-          <div className="mt-4 flex h-3 overflow-hidden rounded-full border-[1.5px] border-rule-strong bg-sunken">
-            <div className="w-[48%] border-r-[1.5px] border-rule-strong bg-mint" />
-            <div className="w-[17%] border-r-[1.5px] border-rule-strong bg-lilac" />
-            <div className="w-[15%] border-r-[1.5px] border-rule-strong bg-sun" />
-            <div className="w-[7%] bg-sky" />
-          </div>
-        </div>
-        <ul className="divide-y-2 divide-rule border-t-2 border-rule-strong text-sm">
-          {[
-            { skill: "FastAPI", state: "demonstrated" as const, proof: "api/v1/jobs.py L53–95" },
-            { skill: "PostgreSQL", state: "demonstrated" as const, proof: "db/session.py L12–30" },
-            { skill: "Docker", state: "described" as const, proof: "resume: “deployed on Render”" },
-          ].map((row) => (
-            <li key={row.skill} className="flex items-center justify-between gap-3 px-5 py-2.5">
-              <span className="flex items-center gap-2 font-medium text-ink">
-                <StatusDot state={row.state} />
-                {row.skill}
+    <div className="overflow-hidden rounded-xl border border-rule-strong bg-surface shadow-2xl shadow-black/30">
+      <div className="flex items-center gap-2 border-b border-rule px-4 py-2.5">
+        <span className="size-2.5 rounded-full bg-rule-strong" />
+        <span className="size-2.5 rounded-full bg-rule-strong" />
+        <span className="size-2.5 rounded-full bg-rule-strong" />
+        <span className="ml-3 font-mono text-[11px] text-ink-3">skillproof / matches</span>
+      </div>
+      <div className="grid md:grid-cols-[1.1fr_0.9fr]">
+        <ul className="divide-y divide-rule border-rule md:border-r">
+          {rows.map((r, i) => (
+            <li key={r.title} className={`flex items-center gap-4 px-4 py-3 ${i === 0 ? "bg-sunken" : ""}`}>
+              <span className="w-4 font-mono text-xs text-ink-3">{i + 1}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[13px] font-medium text-ink">{r.title}</span>
+                <span className="block truncate text-xs text-ink-3">{r.company}</span>
               </span>
-              <span className="truncate font-mono text-xs font-semibold text-accent">{row.proof}</span>
+              <span className="w-20">
+                <span className="flex h-1 gap-px overflow-hidden rounded-full bg-sunken">
+                  {r.w.map((w, k) => (
+                    <span key={k} className={colors[k]} style={{ width: `${w}%` }} />
+                  ))}
+                </span>
+              </span>
+              <span className="w-7 text-right font-mono text-sm text-ink tabular">{r.score}</span>
             </li>
           ))}
-          <li className="flex items-center justify-between gap-3 px-5 py-2.5">
-            <span className="flex items-center gap-2 font-medium text-ink">
-              <StatusDot state="missing" />
-              Kubernetes
-            </span>
-            <span className="font-mono text-xs font-semibold text-brass">worth learning</span>
-          </li>
         </ul>
+        <div className="hidden p-4 md:block">
+          <div className="flex items-center justify-between">
+            <span className="eyebrow">Why 87</span>
+            <span className="font-mono text-[11px] text-ink-3">commit 4f2a9c1</span>
+          </div>
+          <ul className="mt-3 space-y-2 text-[13px]">
+            {[
+              { skill: "FastAPI", state: "demonstrated" as const, proof: "api/v1/jobs.py L53–95" },
+              { skill: "PostgreSQL", state: "demonstrated" as const, proof: "db/session.py L12–30" },
+              { skill: "Docker", state: "described" as const, proof: "resume line" },
+              { skill: "Kubernetes", state: "missing" as const, proof: "+6.1 if learned" },
+            ].map((row) => (
+              <li key={row.skill} className="flex items-center justify-between gap-3">
+                <span className="flex items-center gap-2 text-ink">
+                  <StatusDot state={row.state} />
+                  {row.skill}
+                </span>
+                <span className={`truncate font-mono text-[11px] ${row.state === "missing" ? "text-brass" : "text-ink-3"}`}>{row.proof}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </div>
   );

@@ -63,7 +63,7 @@ export function Analyzing() {
                 <span className="font-mono text-sm text-ink-2">github.com/{run.data.github_login}</span>
               </div>
             )}
-            <h1 className="mt-8 font-display text-[3rem] leading-[1.05] text-ink">
+            <h1 className="mt-8 font-display text-[2rem] leading-[1.1] tracking-[-0.02em] text-ink">
               {status === "failed" ? "We couldn't read this profile." : finished ? "Done. Opening your matches…" : "Reading your code."}
             </h1>
 
