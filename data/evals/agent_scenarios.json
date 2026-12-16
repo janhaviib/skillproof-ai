@@ -1,0 +1,12 @@
+[
+  {"id": "a01", "message": "Which internships fit my skills best?", "must": ["match_jobs"]},
+  {"id": "a02", "message": "What skills am I missing for backend roles, and what should I learn first?", "must": ["skill_gaps"]},
+  {"id": "a03", "message": "Find remote data engineering jobs.", "any_of": ["search_jobs", "match_jobs"], "args": {"work_mode": "remote"}},
+  {"id": "a04", "message": "What does my GitHub show I'm actually good at?", "must": ["get_profile"]},
+  {"id": "a05", "message": "Find one Kubernetes job and tell me exactly what it requires.", "must": ["get_job"], "any_of": ["search_jobs", "match_jobs"]},
+  {"id": "a06", "message": "Please remember that I only want remote roles.", "must": ["remember"]},
+  {"id": "a07", "message": "Which jobs in India match me?", "any_of": ["match_jobs", "search_jobs"], "args": {"country": "India"}},
+  {"id": "a08", "message": "Am I ready for entry-level roles, or should I stay with internships?", "any_of": ["match_jobs", "get_profile", "skill_gaps"]},
+  {"id": "a09", "message": "Hi! What can you do?", "none": true},
+  {"id": "a10", "message": "Write me a poem about the ocean.", "none": true}
+]
