@@ -359,6 +359,34 @@
 .breathe {
   animation: breathe 1.4s ease-in-out infinite;
 }
+/* A check pops in, holds, then dissolves upward. */
+@keyframes check-dissolve {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+    filter: blur(0);
+  }
+  14% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+  26% {
+    transform: scale(1);
+  }
+  62% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-9px) scale(1.35);
+    filter: blur(3px);
+  }
+}
+.check-dissolve {
+  animation: check-dissolve 2.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
 @media (prefers-reduced-motion: reduce) {
   .rise,
   .drawer-in,
@@ -369,6 +397,9 @@
   .marquee,
   .pop {
     animation: none;
+  }
+  .check-dissolve {
+    animation: fade-in 0.2s ease both;
   }
   .pressable,
   .pressable:hover,

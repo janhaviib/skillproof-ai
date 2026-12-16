@@ -3,6 +3,7 @@ import { Check, Loader2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { Avatar, Wordmark } from "../components/Brand";
+import { ScanAnimation } from "../components/ScanAnimation";
 import { Button, cx, ErrorNote } from "../components/ui";
 import { api } from "../lib/api";
 
@@ -88,6 +89,9 @@ export function Analyzing() {
                 <div className="mt-3 flex justify-between font-mono text-xs text-ink-3">
                   <span>{run.data?.use_llm ? "rules + AI reading" : "rules"}</span>
                   <span className="tabular">{seconds}s</span>
+                </div>
+                <div className="mt-8">
+                  <ScanAnimation done={finished} />
                 </div>
               </>
             )}
