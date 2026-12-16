@@ -25,7 +25,7 @@ import { useDebounced } from "../lib/useDebounced";
 
 const SOURCE: Record<string, { label: string; tone: "mint" | "lilac" | "sun" }> = {
   posting: { label: "Published in the job post", tone: "mint" },
-  github: { label: "Public GitHub profile", tone: "lilac" },
+  github: { label: "Work address on GitHub", tone: "lilac" },
   pattern: { label: "Guess · unverified", tone: "sun" },
   manual: { label: "Added by you", tone: "lilac" },
 };
@@ -305,7 +305,11 @@ function ContactPicker({ jobId, selected, onSelect }: { jobId: string; selected:
                       )}
                     >
                       <span className="flex flex-wrap items-center gap-2">
-                        <Pill tone={SOURCE[c.source]?.tone ?? "plain"}>{SOURCE[c.source]?.label ?? c.source}</Pill>
+                        {c.source === "github" && !c.verified ? (
+                          <Pill tone="sun">GitHub member · address guessed</Pill>
+                        ) : (
+                          <Pill tone={SOURCE[c.source]?.tone ?? "plain"}>{SOURCE[c.source]?.label ?? c.source}</Pill>
+                        )}
                         {c.role !== "unknown" && <span className="text-xs text-ink-3">{c.role}</span>}
                       </span>
                       <span className="mt-1.5 block text-sm font-semibold text-ink">{c.name ?? c.email}</span>

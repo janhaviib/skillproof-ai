@@ -2,6 +2,7 @@
 a decision layer that returns probabilities over fixed choices, with code making the call.
 Nothing is sent from the server: the user reviews and sends from their own mail client."""
 
+from dataclasses import replace
 from typing import Any
 
 import httpx
@@ -17,10 +18,12 @@ from app.integrations.github.client import GitHubClient
 from app.main import app
 from app.models.job import Job
 from app.modules.outreach.contacts import (
+    Contact,
     company_domains,
     email_patterns,
     emails_in_posting,
     github_people,
+    work_contacts,
 )
 from app.modules.outreach.decide import LLMJudge, RuleJudge, decide
 from app.modules.outreach.draft import (
@@ -120,6 +123,29 @@ def test_github_people_with_published_emails_only() -> None:
     assert [p.email for p in people] == ["ada@acme.com"]  # no email or noreply: left out
     assert people[0].role == "leadership" and people[0].source == "github"
     assert people[0].source_url == "https://github.com/founder"
+
+
+def test_work_contacts_keep_company_addresses_and_never_personal_ones() -> None:
+    people = [
+        Contact("Ada F", "ada@acme.com", "leadership", "github", None, True, ""),
+        Contact("Lin Ma", "lin@eng.acme.com", "engineering", "github", None, True, ""),
+        Contact("Phil Hughes", "me@iamphill.com", "unknown", "github",
+                "https://github.com/iamphill", True, ""),
+        Contact("Mayra Cabrera", "mayra1087@gmail.com", "engineering", "github", None, True, ""),
+        Contact("Q", "q@q.dev", "unknown", "github", None, True, ""),  # no last name: no guess
+    ]  # fmt: skip
+    out = work_contacts(people, ["acme.com"], max_guesses=1)
+    emails = [c.email for c in out]
+    assert emails[:2] == ["ada@acme.com", "lin@eng.acme.com"]
+    assert all(c.verified for c in out[:2])
+    # A personal address is never shown; at most one guess at the work address, unverified,
+    # pointing back to the public profile it came from.
+    assert "me@iamphill.com" not in emails and "mayra1087@gmail.com" not in emails
+    guess = out[2]
+    assert len(out) == 3 and guess.email == "phil.hughes@acme.com"
+    assert not guess.verified and guess.source == "github"
+    assert guess.source_url == "https://github.com/iamphill" and "guess" in guess.note.lower()
+    assert work_contacts(people, [], max_guesses=3) == []  # no company domain, nothing to trust
 
 
 # ---------- drafts ----------
@@ -233,3 +259,31 @@ def test_draft_and_review_endpoints(client: TestClient, db: Session) -> None:
 
     nobody = {**payload, "sender": {"name": "Asha"}}
     assert client.post("/api/v1/outreach/draft", json=nobody).status_code == 422
+
+
+def test_template_groups_skills_that_share_one_piece_of_evidence() -> None:
+    line = "- Built REST endpoints in FastAPI and PostgreSQL serving 2,000 requests a day"
+    ctx = replace(
+        CTX,
+        proofs=[
+            Proof("REST APIs", None, line),
+            Proof("SQL", None, line),
+            Proof("CI/CD", None, "Cut test time by 40% with pytest and GitHub Actions CI"),
+        ],
+    )
+    body = template_draft(ctx).body
+    assert body.count("2,000 requests a day") == 1  # one line, quoted once
+    assert '- REST APIs and SQL: "Built REST endpoints' in body  # list marker stripped
+    assert "CI/CD" in body
+
+
+def test_a_good_llm_body_survives_a_subject_that_is_too_long() -> None:
+    body = (
+        "Hi Ada,\n\nI built a FastAPI service: "
+        "https://github.com/asha/todo/blob/abc/app/main.py#L1-L9\n\n"
+        "Would you be open to a 10-minute chat about the Backend Engineer Intern role?\n\nAsha"
+    )
+    long = "Backend Engineer Intern at Acme: FastAPI service, PostgreSQL schema and Docker deploys"
+    d = draft_email(FakeLLM(lambda _: {"subject": long, "body": body}), CTX)
+    assert d.source == "llm" and d.body == body
+    assert d.subject == template_draft(CTX).subject  # only the subject is replaced

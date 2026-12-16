@@ -27,6 +27,7 @@ from app.modules.outreach.contacts import (
     company_domains,
     email_patterns,
     emails_in_posting,
+    work_contacts,
 )
 from app.modules.outreach.decide import Decision, Judge, LLMJudge
 from app.modules.outreach.draft import (
@@ -109,7 +110,7 @@ def contacts(
     found = emails_in_posting(job.description or "", job.company_name)
     org = board.github_org if board else None
     if org:
-        found += cached_github_people(gh, org)
+        found += work_contacts(cached_github_people(gh, org), domains)
     if body.person and domains:
         found += email_patterns(body.person.first_name, body.person.last_name, domains[0])
     unique = list({c.email: c for c in reversed(found)}.values())[::-1]  # first source wins

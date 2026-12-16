@@ -102,7 +102,7 @@ sources, measured quality, a web app, and a free deployment. See [the plan](docs
   Per-visitor limits protect the shared free quotas. How to: [docs/deploy.md](docs/deploy.md).
 - **Evals:** labelled search queries, labelled job postings and agent scenarios, run with one
   command; results below.
-- **Quality:** 221 backend tests (parsers tested on real API responses; ingestion, embeddings and
+- **Quality:** 224 backend tests (parsers tested on real API responses; ingestion, embeddings and
   search tested on a real Postgres + pgvector), 9 web unit tests, and 10 Playwright end-to-end
   tests on desktop and phone that drive the real app from resume upload to the outreach
   tracker. Ruff, mypy, TypeScript, and CI on every push; generated API types must match the

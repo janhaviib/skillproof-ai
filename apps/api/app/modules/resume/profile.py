@@ -104,7 +104,7 @@ def resume_profile(text: str) -> ResumeProfile:
         if section in _USED_IN and _is_bullet(line):
             bullets.append(line)
         status: Status = "described" if section in _USED_IN else "listed"
-        quote = _redact(line)[:MAX_QUOTE]
+        quote = _redact(line).lstrip("-*•·–▪◦ ").strip()[:MAX_QUOTE]
         for name in skills_in(line):
             current = found.get(name)
             if current is None or (current.status == "listed" and status == "described"):

@@ -373,8 +373,10 @@ product cannot be turned into a spam cannon.
 ## D28. Contacts from public sources only (level-up)
 
 **Choice:** three sources, each labelled in the UI: (1) addresses printed in the job post;
-(2) public members of the company's GitHub org who chose to publish an email (noreply
-addresses dropped); (3) name-and-domain pattern guesses marked *unverified*, never on
+(2) public members of the company's GitHub org who chose to publish an email on the
+company's domain (noreply addresses dropped; a personal address such as gmail.com is never
+shown, and an unverified first.last guess at the work address links to their profile instead,
+because live QA showed most published addresses are personal); (3) name-and-domain pattern guesses marked *unverified*, never on
 personal domains (gmail.com etc.). Org lookups are cached for 24 hours.
 **Why:** free, within each source's terms, and honest about certainty. Paid enrichment APIs
 (and LinkedIn scraping) were ruled out by the free-only constraint and by their terms.

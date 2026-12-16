@@ -133,6 +133,7 @@ def test_skills_carry_the_line_that_shows_them() -> None:
     # Used in an experience or project bullet: described. Only in the skills list: listed.
     assert skills["FastAPI"].status == "described"
     assert "FastAPI serving 2,000 requests" in skills["FastAPI"].quote
+    assert skills["FastAPI"].quote[0].isalnum()  # the bullet marker is not part of the quote
     assert skills["Docker"].status == "described"  # the project line uses it
     assert skills["Kubernetes"].status == "listed"
     assert skills["Kubernetes"].section == "skills"

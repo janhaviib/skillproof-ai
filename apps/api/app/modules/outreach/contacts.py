@@ -2,7 +2,8 @@
 
 1. posting  addresses the company printed in the job post for applicants (careers@...).
 2. github   people who show their membership of the company's GitHub org *and* chose to
-            publish an email on their profile. No scraping, no hidden data.
+            publish an email on their profile. Only addresses on the company's domain are
+            shown; for a personal address, an unverified guess at the work address instead.
 3. pattern  common address formats for a name the user typed, at the company's domain.
             Unverified guesses, labelled as such; personal inboxes (gmail...) never.
 
@@ -153,6 +154,37 @@ def github_people(gh: GitHubClient, org: str, limit: int = 15) -> list[Contact]:
     order = {"leadership": 0, "recruiting": 1, "engineering": 2, "unknown": 3}
     people.sort(key=lambda c: order[c.role])
     return people
+
+
+def _on_domain(email: str, domains: list[str]) -> bool:
+    host = email.rsplit("@", 1)[-1]
+    return any(host == d or host.endswith("." + d) for d in domains)
+
+
+def work_contacts(people: list[Contact], domains: list[str], max_guesses: int = 3) -> list[Contact]:
+    """Keep GitHub people whose published address is on the company's domain. For the rest,
+    the address they published is personal, so it is never shown: offer instead an unverified
+    guess at their work address (first.last@company), linked to their public profile."""
+    if not domains:
+        return []
+    work = [p for p in people if _on_domain(p.email, domains)]
+    guesses: list[Contact] = []
+    for p in people:
+        if len(guesses) >= max_guesses:
+            break
+        if _on_domain(p.email, domains) or not p.name:
+            continue
+        parts = p.name.split()
+        first, last = _ascii_name(parts[0]), _ascii_name(parts[-1]) if len(parts) > 1 else ""
+        if not first or not last:
+            continue
+        guesses.append(Contact(
+            p.name, f"{first}.{last}@{domains[0]}", p.role, "github", p.source_url, False,
+            "A guess at their work address, not verified: they are a public member of the "
+            "company's GitHub org, but the address on their profile is personal, so it is "
+            "not used. Check their profile before writing.",
+        ))  # fmt: skip
+    return work + guesses
 
 
 # GitHub lookups cost one request per member, so cache each org's result for a day. Public
