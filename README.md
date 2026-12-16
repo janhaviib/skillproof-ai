@@ -4,7 +4,8 @@ An AI career agent for students and early-career developers. It reads your GitHu
 builds a skill profile where **every skill points to evidence in your code**, and matches you
 to real, current jobs with **ranking you can inspect** ("matched because…, missing…").
 
-**Live app:** *(link added after the first deploy; see [docs/deploy.md](docs/deploy.md))*
+**Live app: <https://skillproof-2j9l.onrender.com>** (free tier: the first visit after 15
+idle minutes takes about a minute to wake up)
 · [Evals](#evals-measured-not-assumed) · [Design decisions](docs/decisions.md) · [Demo script](docs/demo.md)
 
 ![A match opened: the score broken into skills, role fit, level and freshness, with the job's own words and a link to the code that proves each skill](docs/screenshots/match-breakdown.jpg)
