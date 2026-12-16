@@ -47,7 +47,7 @@ def get_profile(db: Session, login: str) -> ProfileOut | None:
         )
         evidence = [
             EvidenceOut(
-                repository=repo.full_name, path=ev.source_path, line_start=ev.line_start,
+                id=ev.id, repository=repo.full_name, path=ev.source_path, line_start=ev.line_start,
                 line_end=ev.line_end, evidence_type=ev.evidence_type, permalink=ev.permalink,
                 excerpt=ev.excerpt, status=se.status, extractor=se.extractor,
                 rationale=se.rationale, confidence=se.confidence,

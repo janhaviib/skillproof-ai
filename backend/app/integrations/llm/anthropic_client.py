@@ -14,10 +14,18 @@ import logging
 from typing import Any, Literal
 
 import anthropic
-from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam
+from anthropic.types.beta import BetaMessage, BetaMessageParam, BetaOutputConfigParam
 from pydantic import BaseModel, ValidationError
 
-from app.integrations.llm.base import LLMError, LLMInvalidOutput, LLMRefusal, LLMResult, LLMUsage, T
+from app.integrations.llm.base import (
+    ChatTurn,
+    LLMError,
+    LLMInvalidOutput,
+    LLMRefusal,
+    LLMResult,
+    LLMUsage,
+    T,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -47,6 +55,29 @@ def strict_json_schema(model: type[BaseModel]) -> dict[str, Any]:
     return schema
 
 
+def _create(client: anthropic.Anthropic, **params: Any) -> BetaMessage:
+    """One Messages API call with server-side refusal fallbacks; SDK errors become LLMError."""
+    try:
+        return client.beta.messages.create(**params, betas=[FALLBACK_BETA], fallbacks="default")
+    except anthropic.AuthenticationError as exc:
+        raise LLMError("Anthropic API key missing or invalid (ANTHROPIC_API_KEY)") from exc
+    except anthropic.RateLimitError as exc:
+        raise LLMError("Anthropic rate limit still exceeded after SDK retries") from exc
+    except anthropic.APIStatusError as exc:
+        raise LLMError(f"Anthropic API error {exc.status_code}: {exc.message}") from exc
+    except anthropic.APIConnectionError as exc:
+        raise LLMError("could not reach the Anthropic API") from exc
+    except anthropic.AnthropicError as exc:
+        raise LLMError(f"Anthropic SDK error: {exc}") from exc
+    except TypeError as exc:
+        # The SDK raises TypeError when no credentials can be resolved at all.
+        if "authentication" in str(exc).lower():
+            raise LLMError(
+                "no Anthropic credentials: set ANTHROPIC_API_KEY or run `ant auth login`"
+            ) from exc
+        raise
+
+
 class AnthropicLLM:
     def __init__(
         self,
@@ -71,33 +102,14 @@ class AnthropicLLM:
         last_error = ""
         for _ in range(2):  # one retry on invalid output
             usage.attempts += 1
-            try:
-                response = self.client.beta.messages.create(
-                    model=self.model,
-                    max_tokens=self.max_tokens,
-                    system=system,
-                    messages=messages,
-                    output_config=output_config,
-                    betas=[FALLBACK_BETA],
-                    fallbacks="default",
-                )
-            except anthropic.AuthenticationError as exc:
-                raise LLMError("Anthropic API key missing or invalid (ANTHROPIC_API_KEY)") from exc
-            except anthropic.RateLimitError as exc:
-                raise LLMError("Anthropic rate limit still exceeded after SDK retries") from exc
-            except anthropic.APIStatusError as exc:
-                raise LLMError(f"Anthropic API error {exc.status_code}: {exc.message}") from exc
-            except anthropic.APIConnectionError as exc:
-                raise LLMError("could not reach the Anthropic API") from exc
-            except anthropic.AnthropicError as exc:
-                raise LLMError(f"Anthropic SDK error: {exc}") from exc
-            except TypeError as exc:
-                # The SDK raises TypeError when no credentials can be resolved at all.
-                if "authentication" in str(exc).lower():
-                    raise LLMError(
-                        "no Anthropic credentials: set ANTHROPIC_API_KEY or run `ant auth login`"
-                    ) from exc
-                raise
+            response = _create(
+                self.client,
+                model=self.model,
+                max_tokens=self.max_tokens,
+                system=system,
+                messages=messages,
+                output_config=output_config,
+            )
 
             usage.model = response.model  # may differ if a fallback model served the request
             usage.input_tokens += response.usage.input_tokens
@@ -117,3 +129,58 @@ class AnthropicLLM:
                 last_error = str(exc)[:500]
                 logger.warning("invalid structured output, retrying", extra={"error": last_error})
         raise LLMInvalidOutput(last_error)
+
+
+class AnthropicChat:
+    """Tool-using chat for the career agent.
+
+    - Adaptive thinking (the only mode on this model) with `effort` as the depth control.
+      Thinking blocks come back in `content` and are replayed unchanged on later requests:
+      each one is bound to the exact history before it, so the caller keeps the history
+      append-only (never edits, reorders or deletes earlier messages).
+    - Top-level `cache_control` caches the growing prefix (tools, system, earlier turns), so
+      each step of the tool loop pays full price only for what was appended.
+    - tool_choice stays "auto": forcing a tool call is rejected by this model; the system
+      prompt steers tool use instead, and strict tool schemas keep the inputs valid.
+    """
+
+    def __init__(
+        self,
+        model: str,
+        effort: Effort = "medium",
+        max_tokens: int = 16000,
+        client: anthropic.Anthropic | None = None,
+    ) -> None:
+        self.model = model
+        self.effort = effort
+        self.max_tokens = max_tokens
+        self.client = client or anthropic.Anthropic()
+
+    def chat(
+        self, *, system: str, tools: list[dict[str, Any]], messages: list[dict[str, Any]]
+    ) -> ChatTurn:
+        response = _create(
+            self.client,
+            model=self.model,
+            max_tokens=self.max_tokens,
+            system=system,
+            tools=tools,
+            messages=messages,
+            thinking={"type": "adaptive"},
+            output_config={"effort": self.effort},
+            cache_control={"type": "ephemeral"},
+        )
+        category = None
+        if response.stop_reason == "refusal" and response.stop_details:
+            category = response.stop_details.category
+        return ChatTurn(
+            content=[b.model_dump(mode="json", exclude_none=True) for b in response.content],
+            stop_reason=response.stop_reason or "end_turn",
+            usage=LLMUsage(
+                model=response.model,  # differs from self.model if a fallback model answered
+                input_tokens=response.usage.input_tokens,
+                output_tokens=response.usage.output_tokens,
+            ),
+            cache_read_tokens=response.usage.cache_read_input_tokens or 0,
+            refusal_category=category,
+        )

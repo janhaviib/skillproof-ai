@@ -34,6 +34,16 @@
       "args": ["janhaviib", "--repo", "janhaviib/skillproof-ai"],
       "cwd": "${workspaceFolder}/backend",
       "envFile": "${workspaceFolder}/.env"
+    },
+    {
+      "name": "Chat with the career agent",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "app.agent_cli",
+      "args": ["janhaviib"],
+      "console": "integratedTerminal",
+      "cwd": "${workspaceFolder}/backend",
+      "envFile": "${workspaceFolder}/.env"
     }
   ]
 }

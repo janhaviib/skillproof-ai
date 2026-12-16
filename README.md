@@ -4,7 +4,7 @@ An AI career agent for students and early-career developers. It reads your GitHu
 builds a skill profile where **every skill points to evidence in your code**, and matches you
 to real, current jobs with **ranking you can inspect** ("matched because…, missing…").
 
-> Status: **Day 4 of 7 complete.** Live job index, hybrid semantic search, evidence-backed skill profiles from GitHub, and job matching with a score you can check plus skill gaps. See [the plan](docs/plan.md).
+> Status: **Day 5 of 7 complete.** Live job index, hybrid semantic search, evidence-backed skill profiles from GitHub, job matching with a score you can check, skill gaps, and a career agent that answers from tool results and cites them. See [the plan](docs/plan.md).
 
 ## What works today
 
@@ -46,10 +46,24 @@ to real, current jobs with **ranking you can inspect** ("matched because…, mis
   than the level allows are filtered out; near-duplicate postings are folded together.
 - **Skill gaps:** for each skill your best matches ask for, the average score gain if you
   demonstrated it, split into *learn* (missing) and *strengthen* (only detected or implied).
+- **Career agent:** a Claude tool-calling loop over six tools (`get_profile`, `search_jobs`,
+  `match_jobs`, `get_job`, `skill_gaps`, `remember`), written by hand on the Messages API.
+  - *Grounded:* it cites `[job:<id>]` and `[evidence:<id>]`, and code checks every cited ID
+    against the IDs that tools returned in the conversation; unbacked citations are flagged.
+  - *Conversation memory:* every message is stored and replayed **append-only**, thinking
+    blocks included, so the model's reasoning stays valid across turns and the prompt cache
+    stays warm (each tool step pays full price only for what was appended).
+  - *Long-term memory:* the agent saves stated goals ("wants remote backend internships") and
+    starts later conversations with them. `DELETE /agent/memories/{login}` forgets them.
+  - *Safe by construction:* tools are scoped to one candidate (the model never passes a
+    login), schemas are strict, bad inputs come back as readable errors, job text is treated
+    as data not instructions, and a step limit bounds cost. A crash mid-loop is repaired on
+    the next message; a failed model call never leaves a half-written history.
 - **API:** `POST /jobs/search`, browse and filter jobs, `POST /profiles/github`,
   `GET /analysis/{id}`, `GET /profiles/{login}/skills`, `GET /profiles/{login}/matches`,
-  `GET /profiles/{login}/skill-gaps`, health and readiness checks.
-- **Quality:** 144 tests (parsers tested on real API responses; ingestion, embeddings and search
+  `GET /profiles/{login}/skill-gaps`, `POST /agent/conversations`,
+  `POST /agent/conversations/{id}/messages`, health and readiness checks.
+- **Quality:** 162 tests (parsers tested on real API responses; ingestion, embeddings and search
   tested on a real Postgres + pgvector), ruff, mypy, and CI on every push.
 - **Honest notes:** what search still gets wrong, and why, is in
   [docs/search-quality-notes.md](docs/search-quality-notes.md).
@@ -112,6 +126,14 @@ Invoke-RestMethod -Method Post http://localhost:8000/api/v1/jobs/search `
 
 More example requests: `backend/api.http` (VS Code REST Client).
 
+Talk to the career agent (needs a Claude sign-in: `ant auth login` once, or
+`ANTHROPIC_API_KEY` in `.env`; the profile must be analysed first):
+
+```powershell
+uv run python -m app.analyze_cli janhaviib    # build the skill profile (once)
+uv run python -m app.agent_cli janhaviib      # then ask: "Which backend internships fit me?"
+```
+
 Run the checks:
 
 ```powershell
@@ -142,10 +164,12 @@ backend/
     ai/embeddings/             embedding model interface (+ a fake for tests)
     ai/retrieval/              hybrid search and rank fusion
     modules/matching/          ranking with score breakdown, skill gaps
+    modules/agent/             career agent: tools, tool-calling loop, memory, citation checks
     ingest_cli.py              `python -m app.ingest_cli [--embed]`
     embed_cli.py               `python -m app.embed_cli [--reembed]`
     analyze_cli.py             `python -m app.analyze_cli <username> [--repo o/r] [--no-llm]`
     job_skills_cli.py          `python -m app.job_skills_cli [--llm --limit N]`
+    agent_cli.py               `python -m app.agent_cli <username>`: chat in the terminal
   migrations/                  Alembic
   tests/                       fixtures are real API responses
 data/sources/companies.yaml    which job boards to index

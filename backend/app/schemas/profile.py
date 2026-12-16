@@ -52,6 +52,7 @@ class AnalysisRunOut(BaseModel):
 
 
 class EvidenceOut(BaseModel):
+    id: uuid.UUID  # cite as [evidence:<id>]
     repository: str
     path: str
     line_start: int

@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.ai.embeddings.embedder import warm_up
-from app.api.v1 import health, jobs, matching, profiles
+from app.api.v1 import agent, health, jobs, matching, profiles
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 
@@ -75,6 +75,7 @@ def index() -> dict[str, str]:
         "profiles": "POST /api/v1/profiles/github",
         "matches": "GET /api/v1/profiles/{login}/matches?level=intern&country=India",
         "skill_gaps": "GET /api/v1/profiles/{login}/skill-gaps?level=intern",
+        "agent": "POST /api/v1/agent/conversations, then POST .../conversations/{id}/messages",
     }
 
 
@@ -82,3 +83,4 @@ app.include_router(health.router, prefix="/api/v1")
 app.include_router(jobs.router, prefix="/api/v1")
 app.include_router(profiles.router, prefix="/api/v1")
 app.include_router(matching.router, prefix="/api/v1")
+app.include_router(agent.router, prefix="/api/v1")

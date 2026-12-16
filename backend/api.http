@@ -51,3 +51,25 @@ GET {{base}}/profiles/janhaviib/matches?level=entry&query=backend%20APIs&limit=1
 
 ### Which skills would raise my scores the most?
 GET {{base}}/profiles/janhaviib/skill-gaps?level=entry&top=30
+
+### --- Day 5: career agent (needs `ant auth login` or ANTHROPIC_API_KEY) ---
+### Start a conversation (returns conversation_id and what the agent remembers)
+POST {{base}}/agent/conversations
+Content-Type: application/json
+
+{"github_login": "janhaviib"}
+
+### Ask something (paste the conversation_id). Takes 10-60 s: the agent calls tools first.
+POST {{base}}/agent/conversations/PASTE-ID-HERE/messages
+Content-Type: application/json
+
+{"message": "I want remote backend internships. Which ones fit me, and what should I learn first?"}
+
+### The conversation so far, readable
+GET {{base}}/agent/conversations/PASTE-ID-HERE
+
+### What the agent remembers about me / forget it
+GET {{base}}/agent/memories/janhaviib
+
+###
+DELETE {{base}}/agent/memories/janhaviib

@@ -52,6 +52,14 @@ class Settings(BaseSettings):
     llm_effort: Literal["low", "medium", "high", "xhigh", "max"] = "low"
     llm_max_tokens: int = 16000
 
+    # Career agent (Day 5). Multi-step tool use benefits from more thinking than extraction.
+    agent_model: str = "claude-opus-5-5"
+    agent_effort: Literal["low", "medium", "high", "xhigh", "max"] = "medium"
+    agent_max_tokens: int = 16000
+    # Model calls per user message. A safety bound on cost, far above what a normal question
+    # needs (2-5); when reached, the agent is told to answer with what it already has.
+    agent_max_steps: int = 10
+
 
 @lru_cache
 def get_settings() -> Settings:

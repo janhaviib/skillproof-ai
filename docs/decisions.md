@@ -197,3 +197,48 @@ to your profile and the jobs that already suit you, weights required above prefe
 automatically, and comes from the same formula as ranking, so the two never disagree.
 Implications (FastAPI implies Python and REST APIs, pgvector implies PostgreSQL and SQL)
 give partial credit and always name the skill that implied them.
+
+
+## D19. A hand-written tool loop on the Messages API (Day 5)
+
+**Choice:** the agent loop is our own code (`modules/agent/loop.py`, about 150 lines), calling
+the Messages API with tools. Not the SDK's tool runner, not a hosted agent platform.
+**Why:** the loop is where the product's guarantees live, and each needs control a generic
+runner doesn't give: write messages to Postgres only after the call that follows them
+succeeds; repair a conversation that crashed between a tool call and its result; tell the
+model to answer when the step limit is reached, and still close every open tool call; check
+citations against the IDs tools returned. The tools need our database and embedding model
+in-process, so a hosted sandbox would add an API hop for every call. Anthropic's Managed
+Agents would be the choice for long-running agents that need their own file system and
+compute; this agent only needs six fast database queries.
+**Trade-off:** we own retries, limits and persistence ourselves, so they have tests (the
+model is scripted in tests; one test runs the real SDK against a mocked HTTP layer).
+
+## D20. Append-only history, thinking blocks replayed unchanged (Day 5)
+
+**Choice:** a conversation is a list of messages stored exactly as sent or received, never
+edited. The system prompt and tool list are constants. Per-user context (login, date,
+remembered facts) goes in the first user message, not the system prompt.
+**Why:** on this model each thinking block is bound to the exact history before it; editing,
+reordering or deleting an earlier message invalidates every later block (and can be
+rejected). Append-only also keeps the prompt cache valid: with `cache_control` on the
+request, each tool step re-reads the conversation from cache and pays full price only for
+the new part. A refusal is the one thing not replayed: the declined response is replaced by
+a fixed reply before it is stored.
+**Trade-off:** no client-side trimming of old turns. Conversations here are short (tool
+results are 2-5k characters); if they grow, server-side compaction is the append-safe
+option.
+
+## D21. Citations checked by code, memory written only by a tool (Day 5)
+
+**Choice:** the agent cites `[job:<id>]` and `[evidence:<id>]`. After each answer, code
+collects every `job_id` / `evidence_id` that tool results contained in the conversation and
+marks each citation verified or not; the API returns the count of unverified ones. Long-term
+memory is written only through the `remember` tool (one sentence, deduplicated, capped at 50
+per candidate), never by parsing the conversation.
+**Why:** "answers come from tool results" should be measurable, not a hope in the prompt. An
+ID the tools never returned is a fabrication by definition, and the check costs nothing at
+runtime. The unverified-citation rate becomes an eval metric on Day 6. Memory through a tool
+makes every write visible in the tool-call log and easy to delete (`DELETE /agent/memories`).
+**Trade-off:** the check proves a cited job exists in the conversation, not that the sentence
+about it is right; that needs an LLM judge or labelled answers (Day 6).
